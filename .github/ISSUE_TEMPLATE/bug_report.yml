@@ -1,0 +1,38 @@
+name: Bug report
+description: Report a problem you can reproduce.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public. Remove API keys, Wi-Fi credentials, usage data, and network addresses from text, photos, and logs. Report vulnerabilities through the [security policy](https://github.com/euMts/ai-usage-visualizer/blob/main/SECURITY.md).
+  - type: dropdown
+    id: target
+    attributes:
+      label: Where does it happen?
+      options:
+        - Firmware on a board
+        - macOS simulator
+        - Build or setup
+        - Documentation
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected and actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Commit or firmware version (printed on the serial monitor at boot), macOS version, and exact board model and revision if relevant.
+    validations:
+      required: true

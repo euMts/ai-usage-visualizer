@@ -1,0 +1,26 @@
+# Build output and local toolchains
+build/
+.tools/
+.pio/
+.pio-core/
+compile_commands.json
+__pycache__/
+
+# Credentials and private configuration
+.env*
+!.env.example
+wifi.txt
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Logs
+*.log
+
+# Machine-specific files
+.DS_Store
+.idea/
+.vscode/
+.claude/settings.local.json
+.local/

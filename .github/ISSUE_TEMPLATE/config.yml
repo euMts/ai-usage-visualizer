@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Question / Pergunta
+    url: https://github.com/euMts/ai-usage-visualizer/discussions
+    about: Ask for help or share an idea. / Peça ajuda ou compartilhe uma ideia.
+  - name: Security vulnerability / Vulnerabilidade de segurança
+    url: https://github.com/euMts/ai-usage-visualizer/security/advisories/new
+    about: Report it privately. / Relate em particular.

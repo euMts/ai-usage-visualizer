@@ -1,0 +1,22 @@
+name: Feature request
+description: Suggest a change and explain the problem it would solve.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This issue is public. Remove credentials, personal data, and private configuration from text and attachments.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem or use case
+      description: Describe what you are trying to do and where you get stuck.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Desired outcome
+      description: Describe how AI Usage Visualizer could help. For new hardware, include the exact board model, display controller, and touch controller.
+    validations:
+      required: true

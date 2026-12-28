@@ -1,0 +1,38 @@
+name: Relato de bug (pt-BR)
+description: Relate um problema que você consegue reproduzir.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Esta issue é pública. Remova chaves de API, credenciais Wi-Fi, dados de uso e endereços de rede de textos, fotos e logs. Relate vulnerabilidades pela [política de segurança](https://github.com/euMts/ai-usage-visualizer/blob/main/docs/pt-BR/SECURITY.md).
+  - type: dropdown
+    id: target
+    attributes:
+      label: Onde acontece?
+      options:
+        - Firmware na placa
+        - Simulador macOS
+        - Compilação ou instalação
+        - Documentação
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Passos para reproduzir
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Comportamento esperado e observado
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Ambiente
+      description: Commit ou versão do firmware (exibida no monitor serial ao iniciar), versão do macOS e modelo e revisão exatos da placa, se for relevante.
+    validations:
+      required: true

@@ -1,0 +1,22 @@
+name: Sugestão de funcionalidade (pt-BR)
+description: Sugira uma mudança e explique o problema que ela resolveria.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Esta issue é pública. Remova credenciais, dados pessoais e configurações privadas de textos e anexos.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problema ou caso de uso
+      description: Descreva o que você quer fazer e onde encontra dificuldade.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: Resultado desejado
+      description: Descreva como o AI Usage Visualizer poderia ajudar. Para um novo hardware, informe o modelo exato da placa e os controladores do display e do touch.
+    validations:
+      required: true

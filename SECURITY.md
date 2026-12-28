@@ -1,0 +1,22 @@
+[![Português](https://img.shields.io/badge/lang-pt--BR-green)](docs/pt-BR/SECURITY.md)
+
+# Security policy
+
+## Report a vulnerability privately
+
+Use the [private report form](https://github.com/euMts/ai-usage-visualizer/security/advisories/new) on GitHub. Do not open a public issue.
+
+Include the affected commit or version, the impact, and the minimum steps to reproduce it. Remove credentials and personal data. Please allow time for a fix before publishing details.
+
+Until the first release, only the latest commit on `main` receives security fixes.
+
+## Known limits
+
+- The web form uses HTTP with Basic authentication. Anyone able to read traffic on your network can see the login and the API key. Use a trusted network and never expose the board to the internet.
+- The Wi-Fi password, API URL, and API key are stored unencrypted in the board's flash. Someone with physical access can read them.
+- The board accepts plain HTTP API URLs. Prefer HTTPS, especially outside your local network.
+- `wifi.txt` holds the Wi-Fi password in plain text. Delete it from the card after setup.
+
+## Protect your credentials
+
+Give the board an API key that can only read usage percentages. Do not enter your Claude or OpenAI account tokens in the form. Revoke the key if the board is lost, and run `python3 -m platformio run -t erase` with `PYTHONPATH=.tools` before giving the board away. This erases the firmware and all saved settings.
