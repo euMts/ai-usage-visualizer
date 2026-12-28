@@ -1,2 +1,2 @@
 cmake==3.31.6
-platformio==6.1.18
+platformio==6.2.0
