@@ -7,7 +7,7 @@
 [![PlatformIO](https://img.shields.io/badge/PlatformIO-ESP32-orange)](../../platformio.ini)
 [![LVGL 8.3](https://img.shields.io/badge/LVGL-8.3-blue)](https://github.com/lvgl/lvgl/tree/v8.3.11)
 
-Um painel open-source com ESP32 e tela sensível ao toque para acompanhar o uso do Claude Code e do OpenAI Codex em tempo real, feito com LVGL e com simulador nativo para macOS.
+Um painel open-source com ESP32 e tela sensível ao toque para acompanhar o uso do Claude Code e do OpenAI Codex em tempo real, feito com LVGL e com simulador nativo para macOS e Linux.
 
 Ele mantém o uso de 5 horas e semanal das duas ferramentas visível em uma tela pequena, fora do editor e do terminal.
 
@@ -22,7 +22,7 @@ Ele mantém o uso de 5 horas e semanal das duas ferramentas visível em uma tela
 
 | Área | Estado |
 | --- | --- |
-| Painel, cenários de demonstração e simulador macOS | Implementado |
+| Painel, cenários de demonstração e simulador para macOS e Linux | Implementado |
 | Wi-Fi por microSD ou USB, formulário web e consulta à API | Implementado, com validação em placa física pendente |
 | Interface em inglês e português do Brasil | Implementado |
 | Calibração do touch e conferência do display na placa | Planejado |
@@ -46,11 +46,27 @@ Na primeira execução, confira a iluminação, a orientação, as cores e os qu
 
 ## Instalação
 
-A instalação documentada usa macOS. São necessários Git, Python 3 com pip e as ferramentas de linha de comando do Xcode. O simulador também precisa do SDL2 2.32 ou de uma versão 2.x posterior.
+São necessários Git, Make, um compilador C++ e Python 3 com pip. O simulador também precisa do SDL2 2.32 ou de uma versão 2.x posterior.
+
+No macOS:
 
 ```bash
 xcode-select --install   # se as ferramentas não estiverem instaladas
 brew install sdl2
+```
+
+No Ubuntu 26.04:
+
+```bash
+sudo apt install git build-essential python3-pip libsdl2-dev
+sudo usermod -aG dialout "$USER"   # acesso à placa por USB
+```
+
+Saia da sessão e entre de novo para o grupo `dialout` valer. O SDL2 do Ubuntu 24.04 é mais antigo do que o simulador exige, mas o sistema consegue compilar o firmware.
+
+Depois, em qualquer um dos sistemas:
+
+```bash
 git clone https://github.com/euMts/ai-usage-visualizer.git
 cd ai-usage-visualizer
 make setup
@@ -64,13 +80,13 @@ make setup
 | --- | --- |
 | `make run` | Compila e abre o simulador no maior tamanho 4:3 que couber |
 | `make run SCALE=1` | Abre em 320 × 240. Aceita de 1 a 5 |
-| `make simulator` | Compila `build/visualizer.app` |
+| `make simulator` | Compila `build/visualizer.app` no macOS ou `build/visualizer` no Linux |
 | `make firmware` | Compila `.pio/build/cyd/firmware.bin` |
 | `make upload` | Compila e grava a placa por USB |
 | `make wifi` | Envia o nome e a senha do Wi-Fi por USB |
 | `make monitor` | Abre o monitor serial em 115200 baud |
 
-Com mais de uma porta serial, informe qual usar:
+Com mais de uma porta serial, informe qual usar. No Linux, costuma ser `/dev/ttyUSB0`:
 
 ```bash
 make upload PLATFORMIO_UPLOAD_PORT=/dev/cu.usbserial-XXXX
@@ -103,7 +119,7 @@ O formulário usa HTTP com autenticação Basic, então a chave passa pela rede 
 
 Toque em **EN** ou **PT** no topo do painel ou escolha o idioma no formulário web. Na primeira inicialização, toque em **Back** para chegar ao botão. A placa salva a escolha e começa em inglês por padrão.
 
-O simulador começa em português quando esse é o idioma preferido do macOS e em inglês nos demais casos. `make wifi` segue a variável `LANG` do terminal.
+O simulador começa em português quando esse é o idioma preferido do sistema e em inglês nos demais casos. `make wifi` segue a variável `LANG` do terminal.
 
 ## Contrato da API
 
@@ -143,7 +159,7 @@ A última leitura válida continua na tela após um erro. A cor da barra e o tex
 | `src/i18n/` | Textos da interface nos dois idiomas |
 | `src/services/` | Modelo de consumo, cenários de demonstração e validação do JSON |
 | `src/platform/` | Display, touch, Wi-Fi, formulário web e requisições à API |
-| `simulator/` | Janela macOS e desenho em alta resolução com SDL2, Core Graphics e Core Text |
+| `simulator/` | Janela e desenho em alta resolução com SDL2, usando Core Graphics e Core Text no macOS e stb no Linux |
 | `include/` | Configuração do LVGL e versão do firmware |
 | `tools/` | Script de configuração do Wi-Fi e dependências Python |
 

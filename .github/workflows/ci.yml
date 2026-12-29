@@ -52,3 +52,20 @@ jobs:
       - run: brew install sdl2-compat
       - run: make setup
       - run: make simulator
+
+  simulator-linux:
+    name: Simulator (Linux)
+    runs-on: ubuntu-26.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: tools/requirements.txt
+      - run: sudo apt-get update && sudo apt-get install -y libsdl2-dev
+      - run: make setup
+      - run: make simulator

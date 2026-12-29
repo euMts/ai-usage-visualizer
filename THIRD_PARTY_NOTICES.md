@@ -16,6 +16,8 @@ The [MIT License](LICENSE) covers the original code in this repository. The comp
 | [LVGL 8.3.11](https://github.com/lvgl/lvgl/blob/v8.3.11/LICENCE.txt), Copyright 2021 LVGL Kft | Firmware, simulator | MIT |
 | Montserrat Medium, bundled with LVGL | Firmware, simulator | SIL OFL 1.1 |
 | [Font Awesome 5 Free](https://github.com/FortAwesome/Font-Awesome/blob/5.x/LICENSE.txt) symbols, bundled with LVGL | Firmware | SIL OFL 1.1 (fonts) |
+| [DejaVu Sans](https://dejavu-fonts.github.io/License.html), bundled with LVGL | Simulator on Linux | Bitstream Vera and Arev font licenses |
+| [stb_truetype](https://github.com/nothings/stb/blob/master/LICENSE), Copyright 2017 Sean Barrett | Simulator on Linux | MIT or public domain |
 | [TFT_eSPI 2.5.43](https://github.com/Bodmer/TFT_eSPI/blob/master/license.txt), Copyright 2023 Bodmer, with parts Copyright 2012 Adafruit Industries | Firmware | FreeBSD, BSD, and MIT |
 | [XPT2046_Touchscreen](https://github.com/PaulStoffregen/XPT2046_Touchscreen), Copyright 2015 Paul Stoffregen | Firmware | MIT |
 | [Arduino core for the ESP32](https://github.com/espressif/arduino-esp32/blob/master/LICENSE.md) 2.0.17 | Firmware | LGPL 2.1 |
@@ -24,4 +26,4 @@ The [MIT License](LICENSE) covers the original code in this repository. The comp
 
 ## Distributing binaries
 
-Compiled firmware statically links the components above. Publish it with these notices, the full license texts, and the exact source revision, so recipients can rebuild it with a modified LGPL library. A distributed simulator bundle must also include the Montserrat license.
+Compiled firmware statically links the components above. Publish it with these notices, the full license texts, and the exact source revision, so recipients can rebuild it with a modified LGPL library. A distributed simulator bundle must also include the Montserrat license and, on Linux, the DejaVu license.

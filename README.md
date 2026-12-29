@@ -7,7 +7,7 @@
 [![PlatformIO](https://img.shields.io/badge/PlatformIO-ESP32-orange)](platformio.ini)
 [![LVGL 8.3](https://img.shields.io/badge/LVGL-8.3-blue)](https://github.com/lvgl/lvgl/tree/v8.3.11)
 
-An open-source ESP32 touchscreen dashboard for monitoring Claude Code and OpenAI Codex usage in real time, powered by LVGL with a native macOS simulator.
+An open-source ESP32 touchscreen dashboard for monitoring Claude Code and OpenAI Codex usage in real time, powered by LVGL with a native simulator for macOS and Linux.
 
 It keeps the 5-hour and weekly usage of both tools visible on a small display, away from your editor and terminal.
 
@@ -22,7 +22,7 @@ It keeps the 5-hour and weekly usage of both tools visible on a small display, a
 
 | Area | State |
 | --- | --- |
-| Dashboard, demo scenarios, and macOS simulator | Implemented |
+| Dashboard, demo scenarios, and simulator for macOS and Linux | Implemented |
 | Wi-Fi setup by microSD or USB, web settings form, API polling | Implemented, pending validation on a physical board |
 | English and Brazilian Portuguese interface | Implemented |
 | Touch calibration and display checks on the board | Planned |
@@ -46,11 +46,27 @@ On a first run, check the backlight, orientation, colors, and the four touch cor
 
 ## Install
 
-The documented setup uses macOS. You need Git, Python 3 with pip, and the Xcode command line tools. The simulator also needs SDL2 2.32 or a later 2.x release.
+You need Git, Make, a C++ compiler, and Python 3 with pip. The simulator also needs SDL2 2.32 or a later 2.x release.
+
+On macOS:
 
 ```bash
 xcode-select --install   # if the tools are missing
 brew install sdl2
+```
+
+On Ubuntu 26.04:
+
+```bash
+sudo apt install git build-essential python3-pip libsdl2-dev
+sudo usermod -aG dialout "$USER"   # access to the board over USB
+```
+
+Log out and back in for the `dialout` group to take effect. Ubuntu 24.04 packages an SDL2 older than the simulator needs, but it can build the firmware.
+
+Then, on either system:
+
+```bash
 git clone https://github.com/euMts/ai-usage-visualizer.git
 cd ai-usage-visualizer
 make setup
@@ -64,13 +80,13 @@ make setup
 | --- | --- |
 | `make run` | Builds and opens the simulator at the largest 4:3 size that fits |
 | `make run SCALE=1` | Opens it at 320 × 240. Accepts 1 to 5 |
-| `make simulator` | Builds `build/visualizer.app` |
+| `make simulator` | Builds `build/visualizer.app` on macOS or `build/visualizer` on Linux |
 | `make firmware` | Builds `.pio/build/cyd/firmware.bin` |
 | `make upload` | Builds and flashes the board over USB |
 | `make wifi` | Sends the Wi-Fi name and password over USB |
 | `make monitor` | Opens the serial monitor at 115200 baud |
 
-With more than one serial port, name the one to use:
+With more than one serial port, name the one to use. On Linux, it is usually `/dev/ttyUSB0`:
 
 ```bash
 make upload PLATFORMIO_UPLOAD_PORT=/dev/cu.usbserial-XXXX
@@ -103,7 +119,7 @@ The form uses HTTP with Basic authentication, so the key crosses your network in
 
 Tap **EN** or **PT** at the top of the dashboard, or choose a language in the web form. On the first start, tap **Back** to reach the button. The board saves the choice and starts in English by default.
 
-The simulator starts in Portuguese when it is the preferred macOS language and in English otherwise. `make wifi` follows the terminal's `LANG` variable.
+The simulator starts in Portuguese when it is the preferred system language and in English otherwise. `make wifi` follows the terminal's `LANG` variable.
 
 ## API contract
 
@@ -143,7 +159,7 @@ The last valid reading stays on screen after an error. The bar color and label f
 | `src/i18n/` | Interface text in both languages |
 | `src/services/` | Usage model, demo scenarios, and JSON validation |
 | `src/platform/` | Display, touch, Wi-Fi, web form, and API requests |
-| `simulator/` | macOS window and high-resolution drawing with SDL2, Core Graphics, and Core Text |
+| `simulator/` | Window and high-resolution drawing with SDL2, using Core Graphics and Core Text on macOS and stb on Linux |
 | `include/` | LVGL settings and firmware version |
 | `tools/` | Wi-Fi setup script and Python requirements |
 

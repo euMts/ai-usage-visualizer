@@ -13,6 +13,7 @@ body:
       options:
         - Firmware on a board
         - macOS simulator
+        - Linux simulator
         - Build or setup
         - Documentation
     validations:
@@ -33,6 +34,6 @@ body:
     id: environment
     attributes:
       label: Environment
-      description: Commit or firmware version (printed on the serial monitor at boot), macOS version, and exact board model and revision if relevant.
+      description: Commit or firmware version (printed on the serial monitor at boot), operating system version, and exact board model and revision if relevant.
     validations:
       required: true
