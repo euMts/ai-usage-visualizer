@@ -50,8 +50,8 @@ jobs:
           cache: pip
           cache-dependency-path: tools/requirements.txt
       - run: brew install sdl2-compat
-      - run: make test
       - run: make setup
+      - run: make test
       - run: make simulator
 
   simulator-linux:
@@ -68,6 +68,6 @@ jobs:
           cache: pip
           cache-dependency-path: tools/requirements.txt
       - run: sudo apt-get update && sudo apt-get install -y libsdl2-dev
-      - run: make test
       - run: make setup
+      - run: make test
       - run: make simulator

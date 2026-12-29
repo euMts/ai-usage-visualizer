@@ -16,7 +16,8 @@ Until the first release, only the latest commit on `main` receives security fixe
 - The Wi-Fi password, API URL, and API key are stored unencrypted in the board's flash. Someone with physical access can read them.
 - The board accepts plain HTTP API URLs. Prefer HTTPS, especially outside your local network.
 - The usage API listens on every network interface over plain HTTP and requires its key. The key is stored in `~/.local/share/ai-usage-visualizer`, readable only by your user. To replace it, run `make api-remove` and `make api`.
-- `wifi.txt` holds the Wi-Fi password in plain text. Delete it from the card after setup.
+- The hotspot uses WPA2 with the password on the display, so anyone who can see the display can join it and open the web form.
+- `.env` and `wifi.txt` hold the Wi-Fi password in plain text. Keep `.env` on your computer only. Delete `wifi.txt` from the card after setup.
 
 ## Protect your credentials
 

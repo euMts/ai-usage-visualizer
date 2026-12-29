@@ -30,11 +30,14 @@ bool validTime(const char* time) {
 bool parseReading(const char* json, Reading& result) {
     auto* root = cJSON_ParseWithOpts(json, nullptr, true);
     const auto* time = cJSON_GetObjectItemCaseSensitive(root, "updatedAt");
+    const auto* clock = cJSON_GetObjectItemCaseSensitive(root, "clock");
     Reading next{};
     const bool valid = cJSON_IsString(time) && validTime(time->valuestring) &&
+                       (!clock || (cJSON_IsString(clock) && validTime(clock->valuestring))) &&
                        usage(root, "claude", next.claude) && usage(root, "codex", next.codex);
     if (valid) {
         strcpy(next.time, time->valuestring);
+        if (clock) strcpy(next.clock, clock->valuestring);
         result = next;
     }
     cJSON_Delete(root);

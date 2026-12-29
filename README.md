@@ -23,19 +23,19 @@ It keeps the 5-hour and weekly usage of both tools visible on a small display, a
 | Area | State |
 | --- | --- |
 | Dashboard, demo scenarios, and simulator for macOS and Linux | Implemented |
-| Wi-Fi setup by microSD or USB, web settings form, API polling | Implemented, pending validation on a physical board |
+| Wi-Fi setup by hotspot, USB, or microSD, web settings form, API polling | Implemented. USB and the web form were checked on one board |
 | Usage API for macOS and Linux | Implemented. Used on Ubuntu 26.04. On macOS, only the automated tests run, in CI |
 | English and Brazilian Portuguese interface | Implemented |
-| Display and touch checks on the board | Settings measured on one board, pending a check with this firmware |
+| Settings pages with brightness, rotation, night hours, and board details | Implemented, pending a check of the colors and touch on the board |
 | Prebuilt firmware in GitHub Releases | Planned, after hardware validation |
 
 ## Hardware
 
 | Board | Display and touch | State |
 | --- | --- | --- |
-| ESP32-2432S028R (Cheap Yellow Display) | ILI9341 320 × 240, XPT2046 | Firmware flashes and starts. Checks of the display, touch, and Wi-Fi are pending. |
+| ESP32-2432S028R (Cheap Yellow Display) | ILI9341 320 × 240, XPT2046 | Firmware starts and connects to Wi-Fi. Checks of the colors and touch are pending. |
 
-Boards sold under this name come in different revisions. Check yours before flashing. For another revision, adjust the display controller and pins in `platformio.ini`. The orientation and color order are set in `setup`, in `src/platform/cyd.cpp`, for a natively landscape RGB panel. If the image is upside down, replace `TFT_MAD_MY` with `TFT_MAD_MX`.
+Boards sold under this name come in different revisions. Check yours before flashing. For another revision, adjust the display controller and pins in `platformio.ini`. `src/platform/cyd.cpp` sets the orientation, color inversion, and gamma for a natively landscape panel. If the image is upside down, use **Rotate** in the settings.
 
 | Device | GPIO pins |
 | --- | --- |
@@ -84,7 +84,7 @@ make setup
 | `make simulator` | Builds `build/visualizer.app` on macOS or `build/visualizer` on Linux |
 | `make firmware` | Builds `.pio/build/cyd/firmware.bin` |
 | `make upload` | Builds and flashes the board over USB |
-| `make wifi` | Sends the Wi-Fi name and password over USB |
+| `make wifi` | Sends the Wi-Fi name and password over USB, from `.env` if it exists |
 | `make monitor` | Opens the serial monitor at 115200 baud |
 | `make api` | Installs the usage API and starts it in the background |
 | `make api-remove` | Stops the usage API and deletes its key and data |
@@ -100,7 +100,7 @@ make monitor PLATFORMIO_MONITOR_PORT=/dev/cu.usbserial-XXXX
 
 Close the serial monitor before flashing or running `make wifi`. The TFT_eSPI warning about `TOUCH_CS` is expected because the touch controller has its own driver.
 
-The simulator shows **SIMULATED** and cycles through three local scenarios with **Next**. It does not call the API.
+The simulator shows **SIMULATED** and cycles through three local scenarios with the refresh button. The settings pages show example network details. It does not call the API.
 
 ## Usage API
 
@@ -134,20 +134,36 @@ A window that has reset, or that the tool does not report, shows 0%. The time on
 
 Use a 2.4 GHz network. The name can have up to 32 bytes, and the password 8 to 64 bytes. Leave the password empty for an open network.
 
-- **USB.** Run `make wifi` and enter the details. Use it again to change networks.
+- **Hotspot.** Without a saved network, or after about 30 seconds without connecting, the board creates its own. Join it with the name and password on the display, open `http://192.168.4.1`, and enter your Wi-Fi. The **Hotspot** page in the settings also turns it on and off.
+- **USB.** Copy `.env.example` to `.env`, fill it in, and run `make wifi`. Without `.env`, the command asks for the details. Git ignores `.env`, and the firmware does not include it.
 - **microSD.** On a FAT32 card, create `wifi.txt` in UTF-8 without BOM, with the network name on the first line and the password on the second. Insert the card with the board off, then turn it on. The board reads the file only when no Wi-Fi is saved. Delete the file afterward because it holds the password in plain text.
 
 ### API
 
-1. After connecting, the board shows an address, the user `admin`, and a password that changes at every restart. Tap **Settings** to see them again.
+1. After connecting, the board shows an address, the user `admin`, and a password that changes at every restart. Tap **Settings** to see them again. The hotspot uses the same password.
 2. Open the address on a device in the same network.
 3. Enter the full API URL and key, then select **Save and refresh**. To keep the saved key, leave it blank while the URL stays the same.
 
 The form uses HTTP with Basic authentication, so the key crosses your network in plain text. Use it only on a trusted network. The board stores the Wi-Fi details, URL, and key unencrypted in its flash. See the [security policy](SECURITY.md).
 
+### Settings
+
+**Settings** opens the first page, and the middle button goes to the next one.
+
+| Page | Content |
+| --- | --- |
+| Network | Address, user, and password of the web form, API key state, and connection status |
+| Hotspot | The board's own Wi-Fi: switch, name, password, and address |
+| Screen | Brightness and time until the screen turns off, which is never by default |
+| Options | Rotate the screen, light it when any usage reaches 85%, and language |
+| Night | Hours in which the brightness drops to 20% |
+| Board | Version, uptime, free memory, author, repository, restart, and screen defaults |
+
+The board saves these choices, except the hotspot switch. Restart and restore need a second tap.
+
 ### Language
 
-Tap **EN** or **PT** at the top of the dashboard, or choose a language in the web form. On the first start, tap **Back** to reach the button. The board saves the choice and starts in English by default.
+Tap **EN** or **PT** at the top of the dashboard or in the options, or choose a language in the web form. On the first start, tap **Back** to reach the button. The board saves the choice and starts in English by default.
 
 The simulator starts in Portuguese when it is the preferred system language and in English otherwise. `make wifi` follows the terminal's `LANG` variable.
 
@@ -167,9 +183,12 @@ Reply with HTTP 200 and up to 1 KiB of JSON. Usage values are whole percentages 
 {
   "claude": {"fiveHours": 64, "weekly": 38},
   "codex": {"fiveHours": 27, "weekly": 52},
-  "updatedAt": "14:32"
+  "updatedAt": "14:32",
+  "clock": "14:33"
 }
 ```
+
+`clock` is the current local time. It is optional and only the night hours use it.
 
 Use a direct URL without redirects, query parameters, or fragments. HTTPS needs a certificate from a public authority and access to `pool.ntp.org` to set the clock. For a local server, use the computer's network address, such as `http://192.168.1.10:8000/usage`.
 
