@@ -134,7 +134,9 @@ bool resizeCanvas(SDL_Renderer* renderer) {
     return true;
 }
 
-void presentCanvas(SDL_Renderer* renderer) {
+void presentCanvas(SDL_Renderer* renderer, int brightness) {
+    const Uint8 tint = brightness * 255 / 100;
+    SDL_SetTextureColorMod(texture, tint, tint, tint);
     SDL_UpdateTexture(texture, nullptr, CGBitmapContextGetData(canvas), CGBitmapContextGetBytesPerRow(canvas));
     SDL_RenderClear(renderer);
     SDL_RenderCopy(renderer, texture, nullptr, nullptr);

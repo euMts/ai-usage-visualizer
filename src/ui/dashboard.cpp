@@ -2,11 +2,25 @@
 #include "fonts.h"
 #include "i18n/text.h"
 #include "services/demo.h"
+#include "version.h"
+#include <cstdint>
+#include <cstring>
 #include <lvgl.h>
+#include <utility>
+#include <vector>
 
 namespace {
-constexpr int light = 0xF2F5FA;
-constexpr int muted = 0xB0B9CB;
+// Strong colors on black: pastel tones are hard to tell apart on the panel of the board.
+constexpr int background = 0x000000;
+constexpr int surface = 0x181C20;
+constexpr int control = 0x303840;
+constexpr int light = 0xFFFFFF;
+constexpr int muted = 0xC8CCD0;
+constexpr int green = 0x00E060;
+constexpr int yellow = 0xFFC800;
+constexpr int orange = 0xFF8820;
+constexpr int red = 0xFF5040;
+constexpr int blue = 0x30B0FF;
 
 lv_obj_t* panel(lv_obj_t* parent, int x, int y, int w, int h, int color, int radius) {
     auto* box = lv_obj_create(parent);
@@ -30,6 +44,31 @@ lv_obj_t* label(lv_obj_t* parent, int x, int y, const char* text, int color,
     return item;
 }
 
+// Labels that follow the language.
+struct Translation {
+    lv_obj_t* item;
+    Text text;
+};
+std::vector<Translation> translations;
+
+lv_obj_t* label(lv_obj_t* parent, int x, int y, Text text, int color, const lv_font_t* font = bodyFont()) {
+    auto* item = label(parent, x, y, "", color, font);
+    translations.push_back({item, text});
+    return item;
+}
+
+template <typename Caption>
+lv_obj_t* button(lv_obj_t* parent, int x, int y, int w, int h, Caption text, lv_event_cb_t action,
+                 void* data = nullptr, lv_obj_t** caption = nullptr) {
+    auto* box = panel(parent, x, y, w, h, control, 8);
+    auto* item = label(box, 0, 0, text, light);
+    lv_obj_center(item);
+    lv_obj_add_event_cb(box, action, LV_EVENT_CLICKED, data);
+    lv_obj_set_ext_click_area(box, 3);  // Half the gap between buttons.
+    if (caption) *caption = item;
+    return box;
+}
+
 struct Indicator {
     Text text;
     int color;
@@ -37,30 +76,29 @@ struct Indicator {
 
 Indicator indicatorFor(UsageLevel level) {
     switch (level) {
-        case UsageLevel::Unused: return {Text::Unused, 0x8FD4FF};
-        case UsageLevel::Good: return {Text::Good, 0x62E2AF};
-        case UsageLevel::Warning: return {Text::Warning, 0xFFD16A};
-        case UsageLevel::Critical: return {Text::Critical, 0xFF9B66};
-        case UsageLevel::Exhausted: return {Text::Exhausted, 0xFF7888};
+        case UsageLevel::Unused: return {Text::Unused, blue};
+        case UsageLevel::Good: return {Text::Good, green};
+        case UsageLevel::Warning: return {Text::Warning, yellow};
+        case UsageLevel::Critical: return {Text::Critical, orange};
+        case UsageLevel::Exhausted: return {Text::Exhausted, red};
     }
     return {Text::Unused, muted};
 }
 
 struct Gauge {
-    lv_obj_t* title;
     lv_obj_t* value;
     lv_obj_t* bar;
     lv_obj_t* state;
 
-    void create(lv_obj_t* card, int x) {
-        title = label(card, x, 29, "", muted);
+    void create(lv_obj_t* card, int x, Text title) {
+        label(card, x, 29, title, muted);
         value = label(card, x + 68, 28, "", light, titleFont());
         lv_obj_set_width(value, 60);
         lv_obj_set_style_text_align(value, LV_TEXT_ALIGN_RIGHT, 0);
         bar = lv_bar_create(card);
         lv_obj_set_pos(bar, x, 51);
         lv_obj_set_size(bar, 128, 6);
-        lv_obj_set_style_bg_color(bar, lv_color_hex(0x343E50), 0);
+        lv_obj_set_style_bg_color(bar, lv_color_hex(control), 0);
         lv_obj_set_style_bg_opa(bar, LV_OPA_COVER, 0);
         lv_obj_set_style_bg_opa(bar, LV_OPA_COVER, LV_PART_INDICATOR);
         lv_obj_set_style_radius(bar, 3, 0);
@@ -89,16 +127,11 @@ struct Card {
     Gauge week;
 
     void create(lv_obj_t* screen, int y, const char* name, int accent) {
-        auto* card = panel(screen, 10, y, 300, 83, 0x1B2331, 10);
+        auto* card = panel(screen, 10, y, 300, 83, surface, 10);
         panel(card, 13, 10, 9, 9, accent, 5);
         label(card, 30, 4, name, light, titleFont());
-        hours.create(card, 13);
-        week.create(card, 159);
-    }
-
-    void translate() {
-        lv_label_set_text_static(hours.title, tr(Text::FiveHours));
-        lv_label_set_text_static(week.title, tr(Text::Week));
+        hours.create(card, 13, Text::FiveHours);
+        week.create(card, 159, Text::Week);
     }
 
     void clear() {
@@ -112,60 +145,111 @@ struct Card {
     }
 };
 
+enum Page { Home, Network, Hotspot, Screen, Options, Night, Board, pageCount };
+constexpr Text pageTitles[pageCount] = {Text::Settings, Text::NetworkPage, Text::HotspotPage,
+                                        Text::ScreenPage, Text::OptionsPage, Text::NightPage, Text::BoardPage};
+
+struct Choice {
+    lv_obj_t* box;
+    lv_obj_t* caption;
+
+    void select(bool selected, int color = blue) {
+        lv_obj_set_style_bg_color(box, lv_color_hex(selected ? color : control), 0);
+        lv_obj_set_style_text_color(caption, lv_color_hex(selected ? background : light), 0);
+    }
+};
+
+// An action that only happens on a second touch, within a few seconds.
+struct Confirmation {
+    Text name;
+    Choice choice;
+    bool armed;
+    uint32_t since;
+
+    bool pending() {
+        if (armed && lv_tick_elaps(since) > 4000) armed = false;
+        return armed;
+    }
+
+    bool touch() {
+        const bool confirmed = pending();
+        armed = !confirmed;
+        since = lv_tick_get();
+        return confirmed;
+    }
+
+    void update() {
+        lv_label_set_text_static(choice.caption, tr(pending() ? Text::Confirm : name));
+        choice.select(armed, yellow);
+    }
+};
+
+// Start and end of the night, each with a button to go back and another to go forward.
+struct HourStep {
+    uint8_t DisplaySettings::*field;
+    int delta;
+};
+constexpr HourStep hourSteps[] = {{&DisplaySettings::nightStart, 23}, {&DisplaySettings::nightStart, 1},
+                                  {&DisplaySettings::nightEnd, 23}, {&DisplaySettings::nightEnd, 1}};
+
 Card claude, codex;
 bool liveMode;
+DisplaySettings settings;
+UiActions actions;
 LiveState lastState{};
-lv_obj_t* heading;
-lv_obj_t* languageLabel;
-lv_obj_t* actionLabel;
-lv_obj_t* settingsTitle;
-lv_obj_t* backLabel;
-lv_obj_t* wifiSources;
-lv_obj_t* status;
-lv_obj_t* timestamp;
 unsigned scenario = 0;
-lv_obj_t* settings;
-lv_obj_t* address;
-lv_obj_t* credentials;
-lv_obj_t* hint;
 bool firstUpdate = true;
 bool waitingForApi = false;
+bool hotspotOffered = false;
+Page currentPage = Home;
+lv_obj_t* pages[pageCount];
+lv_obj_t* status;
+lv_obj_t* timestamp;
+lv_obj_t* address;
+lv_obj_t* password;
+lv_obj_t* apiKey;
+lv_obj_t* networkStatus;
+lv_obj_t* hint;
+lv_obj_t* hotspotName;
+lv_obj_t* hotspotPassword;
+lv_obj_t* nightHours[2];
+lv_obj_t* uptime;
+lv_obj_t* freeMemory;
+Choice brightnessChoices[settingChoices];
+Choice timeoutChoices[settingChoices];
+Choice alertChoice, nightChoice, hotspotChoice;
+Confirmation restartAction{Text::Restart};
+Confirmation restoreAction{Text::Restore};
 
-void translateLabels() {
-    lv_label_set_text_static(languageLabel, tr(Text::LanguageCode));
-    claude.translate();
-    codex.translate();
-    if (liveMode) {
-        lv_label_set_text_static(actionLabel, tr(Text::OpenSettings));
-        lv_label_set_text_static(settingsTitle, tr(Text::Settings));
-        lv_label_set_text_static(backLabel, tr(Text::Back));
-        lv_label_set_text_static(wifiSources, tr(Text::WifiSources));
-    } else {
-        lv_label_set_text_static(heading, tr(Text::Simulated));
-        lv_label_set_text_fmt(actionLabel, LV_SYMBOL_REFRESH "  %s", tr(Text::NextScenario));
-    }
+void updateBoard() {
+    const auto board = actions.boardStatus();
+    const auto part = [&](uint32_t unit, uint32_t limit) {
+        return static_cast<unsigned long>(board.uptimeS / unit % limit);
+    };
+    lv_label_set_text_fmt(uptime, "%lu d %02lu:%02lu", part(86400, UINT32_MAX), part(3600, 24), part(60, 60));
+    lv_label_set_text_fmt(freeMemory, "%lu KB", static_cast<unsigned long>(board.freeMemory / 1024));
+    restartAction.update();
+    restoreAction.update();
 }
 
-void toggleSettings(lv_event_t*) {
-    if (lv_obj_has_flag(settings, LV_OBJ_FLAG_HIDDEN)) {
-        lv_obj_clear_flag(settings, LV_OBJ_FLAG_HIDDEN);
-    } else {
-        lv_obj_add_flag(settings, LV_OBJ_FLAG_HIDDEN);
+void show(Page page) {
+    currentPage = page;
+    for (int i = 0; i < pageCount; ++i) {
+        if (i == page) {
+            lv_obj_clear_flag(pages[i], LV_OBJ_FLAG_HIDDEN);
+        } else {
+            lv_obj_add_flag(pages[i], LV_OBJ_FLAG_HIDDEN);
+        }
     }
+    updateBoard();
 }
 
-void createSettings(lv_obj_t* screen) {
-    settings = panel(screen, 0, 0, 320, 240, 0x0D121C, 0);
-    settingsTitle = label(settings, 13, 11, "", light, titleFont());
-    auto* back = panel(settings, 213, 4, 97, 34, 0x263247, 8);
-    backLabel = label(back, 0, 0, "", light);
-    lv_obj_center(backLabel);
-    lv_obj_add_event_cb(back, toggleSettings, LV_EVENT_CLICKED, nullptr);
-    auto* box = panel(settings, 10, 49, 300, 134, 0x1B2331, 10);
-    hint = label(box, 13, 14, "", muted);
-    address = label(box, 13, 46, "", light, titleFont());
-    credentials = label(box, 13, 94, "", muted);
-    wifiSources = label(settings, 13, 200, "", muted);
+void openPage(lv_event_t* event) {
+    show(static_cast<Page>(reinterpret_cast<intptr_t>(lv_event_get_user_data(event))));
+}
+
+void* pageData(int page) {
+    return reinterpret_cast<void*>(static_cast<intptr_t>(page));
 }
 
 const char* connectionText(Connection connection) {
@@ -183,63 +267,274 @@ const char* connectionText(Connection connection) {
     return "";
 }
 
-void refresh() {
-    translateLabels();
+void updateNetwork() {
+    const bool connected = lastState.address[0];
+    if (connected) {
+        lv_label_set_text_fmt(address, "http://%s", lastState.address);
+    } else {
+        lv_label_set_text_static(address, "--");
+    }
+    lv_label_set_text(password, connected ? lastState.password : "--");
+    lv_label_set_text_static(apiKey, tr(lastState.hasKey ? Text::KeySaved : Text::KeyMissing));
+    lv_label_set_text_static(networkStatus, connectionText(lastState.connection));
+    lv_label_set_text_static(hint, tr(connected ? Text::OpenAddress :
+        lastState.connection == Connection::NeedWifi ? Text::ProvideWifi : Text::CheckWifi));
+    const bool hotspot = lastState.hotspot[0];
+    lv_label_set_text_static(hotspotChoice.caption, tr(hotspot ? Text::Yes : Text::No));
+    hotspotChoice.select(hotspot);
+    lv_label_set_text(hotspotName, hotspot ? lastState.hotspot : "--");
+    lv_label_set_text(hotspotPassword, hotspot ? lastState.password : "--");
+}
+
+void updateSettings() {
+    for (size_t i = 0; i < settingChoices; ++i) {
+        brightnessChoices[i].select(brightnessLevels[i] == settings.brightness);
+        timeoutChoices[i].select(screenTimeouts[i] == settings.timeoutS);
+    }
+    lv_label_set_text_static(timeoutChoices[settingChoices - 1].caption, tr(Text::Never));
+    for (auto item : {std::make_pair(&alertChoice, settings.wakeOnAlert),
+                      std::make_pair(&nightChoice, settings.dimAtNight)}) {
+        lv_label_set_text_static(item.first->caption, tr(item.second ? Text::Yes : Text::No));
+        item.first->select(item.second);
+    }
+    lv_label_set_text_fmt(nightHours[0], "%d h", settings.nightStart);
+    lv_label_set_text_fmt(nightHours[1], "%d h", settings.nightEnd);
+}
+
+void showScenario() {
     const auto& sample = demoSnapshot(scenario);
     claude.update(sample.claude);
     codex.update(sample.codex);
     lv_label_set_text_fmt(timestamp, tr(Text::UpdatedAt), sample.time);
-    lv_label_set_text(status, tr(sample.online ? Text::Online : Text::Offline));
-    lv_obj_set_style_text_color(status, lv_color_hex(sample.online ? 0x62E2AF : 0xFFA38B), 0);
+    lv_label_set_text_static(status, tr(sample.online ? Text::Online : Text::Offline));
+    lv_obj_set_style_text_color(status, lv_color_hex(sample.online ? green : red), 0);
 }
 
-void toggle(lv_event_t*) {
+void refresh() {
+    for (const auto& entry : translations) lv_label_set_text_static(entry.item, tr(entry.text));
+    updateSettings();
+    updateBoard();
+    if (liveMode) {
+        updateDashboard(lastState);
+    } else {
+        showScenario();
+        updateNetwork();
+    }
+}
+
+void applySettings(const DisplaySettings& next) {
+    settings = next;
+    updateSettings();
+    actions.saveSettings(settings);
+}
+
+// The event data points to the chosen value.
+void chooseBrightness(lv_event_t* event) {
+    auto next = settings;
+    next.brightness = *static_cast<const uint8_t*>(lv_event_get_user_data(event));
+    applySettings(next);
+}
+
+void chooseTimeout(lv_event_t* event) {
+    auto next = settings;
+    next.timeoutS = *static_cast<const uint16_t*>(lv_event_get_user_data(event));
+    applySettings(next);
+}
+
+template <bool DisplaySettings::*field>
+void toggleSetting(lv_event_t*) {
+    auto next = settings;
+    next.*field = !(next.*field);
+    applySettings(next);
+}
+
+// The event data points to the step. An empty night makes no sense, so equal hours are skipped.
+void changeHour(lv_event_t* event) {
+    const auto& step = *static_cast<const HourStep*>(lv_event_get_user_data(event));
+    auto next = settings;
+    do {
+        next.*step.field = (next.*step.field + step.delta) % 24;
+    } while (next.nightStart == next.nightEnd);
+    applySettings(next);
+}
+
+void touchRestart(lv_event_t*) {
+    restoreAction.armed = false;
+    if (restartAction.touch()) actions.restart();
+    updateBoard();
+}
+
+void touchRestore(lv_event_t*) {
+    restartAction.armed = false;
+    if (restoreAction.touch()) applySettings({});
+    updateBoard();
+}
+
+void toggleHotspot(lv_event_t*) {
+    const bool on = !lastState.hotspot[0];
+    if (liveMode) {
+        actions.setHotspot(on);
+    } else {
+        strcpy(lastState.hotspot, on ? "AI-Usage-0000" : "");
+        updateNetwork();
+    }
+}
+
+void nextScenario(lv_event_t*) {
     scenario = nextSnapshot(scenario);
-    refresh();
+    showScenario();
 }
 
 void changeLanguage(lv_event_t*) {
     setLanguage(language() == Language::English ? Language::Portuguese : Language::English);
-    if (liveMode) {
-        updateDashboard(lastState);
-    } else {
-        refresh();
+    refresh();
+}
+
+lv_obj_t* createPage(int page) {
+    auto* box = pages[page] = panel(lv_scr_act(), 0, 0, 320, 240, background, 0);
+    if (page != Home) {
+        const int next = page + 1 < pageCount ? page + 1 : Network;
+        label(box, 13, 9, pageTitles[page], light, titleFont());
+        button(box, 122, 4, 94, 34, pageTitles[next], openPage, pageData(next));
+        button(box, 226, 4, 84, 34, Text::Back, openPage, pageData(Home));
     }
+    return box;
+}
+
+void createHome() {
+    auto* page = createPage(Home);
+    if (liveMode) {
+        label(page, 13, 11, "AI Usage", muted);
+    } else {
+        label(page, 13, 11, Text::Simulated, muted);
+        button(page, 184, 4, 34, 34, LV_SYMBOL_REFRESH, nextScenario);
+    }
+    button(page, liveMode ? 168 : 126, 4, 50, 34, Text::LanguageCode, changeLanguage);
+    button(page, 226, 4, 84, 34, Text::Settings, openPage, pageData(Network));
+    claude.create(page, 42, "Claude Code", orange);
+    codex.create(page, 130, "OpenAI Codex", blue);
+    timestamp = label(page, 13, 216, "", muted);
+    status = label(page, 0, 0, "", light);
+    lv_obj_align(status, LV_ALIGN_BOTTOM_RIGHT, -13, -5);
+}
+
+lv_obj_t* detail(lv_obj_t* page, int y, Text name, const char* value = "") {
+    label(page, 13, y, name, muted);
+    return label(page, 140, y, value, light);
+}
+
+void createNetwork() {
+    auto* page = createPage(Network);
+    address = detail(page, 50, Text::Address);
+    detail(page, 77, Text::User, "admin");
+    password = detail(page, 104, Text::Password);
+    apiKey = detail(page, 131, Text::ApiKey);
+    networkStatus = detail(page, 158, Text::Status);
+    hint = label(page, 13, 194, "", muted);
+}
+
+void createHotspot() {
+    auto* page = createPage(Hotspot);
+    label(page, 13, 55, Text::HotspotSwitch, light);
+    hotspotChoice.box = button(page, 226, 46, 84, 38, "", toggleHotspot, nullptr, &hotspotChoice.caption);
+    hotspotName = detail(page, 94, Text::WifiName);
+    hotspotPassword = detail(page, 119, Text::Password);
+    detail(page, 144, Text::Address, "http://192.168.4.1");
+    detail(page, 169, Text::User, "admin");
+    label(page, 13, 197, Text::HotspotHint, muted);
+}
+
+void createScreen() {
+    auto* page = createPage(Screen);
+    label(page, 13, 46, Text::Brightness, light);
+    label(page, 13, 114, Text::TurnOff, light);
+    for (size_t i = 0; i < settingChoices; ++i) {
+        const int x = 10 + static_cast<int>(i) * 76;
+        auto& brightness = brightnessChoices[i];
+        brightness.box = button(page, x, 67, 72, 38, "", chooseBrightness,
+                                const_cast<uint8_t*>(&brightnessLevels[i]), &brightness.caption);
+        lv_label_set_text_fmt(brightness.caption, "%d%%", brightnessLevels[i]);
+        auto& timeout = timeoutChoices[i];
+        const int seconds = screenTimeouts[i];
+        timeout.box = button(page, x, 135, 72, 38, "", chooseTimeout,
+                             const_cast<uint16_t*>(&screenTimeouts[i]), &timeout.caption);
+        lv_label_set_text_fmt(timeout.caption, seconds < 60 ? "%d s" : "%d min", seconds < 60 ? seconds : seconds / 60);
+    }
+    label(page, 13, 186, Text::TurnOffHint, muted);
+}
+
+void createOptions() {
+    auto* page = createPage(Options);
+    label(page, 13, 59, Text::RotateScreen, light);
+    button(page, 226, 50, 84, 38, Text::Rotate, toggleSetting<&DisplaySettings::rotated>);
+    label(page, 13, 106, Text::WakeOnAlert, light);
+    alertChoice.box = button(page, 226, 97, 84, 38, "", toggleSetting<&DisplaySettings::wakeOnAlert>,
+                             nullptr, &alertChoice.caption);
+    label(page, 13, 153, Text::InterfaceLanguage, light);
+    button(page, 226, 144, 84, 38, Text::LanguageCode, changeLanguage);
+}
+
+void createNight() {
+    auto* page = createPage(Night);
+    label(page, 13, 59, Text::DimAtNight, light);
+    nightChoice.box = button(page, 226, 50, 84, 38, "", toggleSetting<&DisplaySettings::dimAtNight>,
+                             nullptr, &nightChoice.caption);
+    for (int i = 0; i < 2; ++i) {
+        const int y = 97 + i * 47;
+        label(page, 13, y + 9, i ? Text::NightEnd : Text::NightStart, light);
+        nightHours[i] = label(page, 189, y + 9, "", light);
+        lv_obj_set_width(nightHours[i], 66);
+        lv_obj_set_style_text_align(nightHours[i], LV_TEXT_ALIGN_CENTER, 0);
+        button(page, 134, y, 52, 38, "-", changeHour, const_cast<HourStep*>(&hourSteps[i * 2]));
+        button(page, 258, y, 52, 38, "+", changeHour, const_cast<HourStep*>(&hourSteps[i * 2 + 1]));
+    }
+    label(page, 13, 194, Text::NightHint, muted);
+}
+
+void createBoard() {
+    auto* page = createPage(Board);
+    detail(page, 44, Text::Version, APP_VERSION);
+    uptime = detail(page, 65, Text::Uptime);
+    freeMemory = detail(page, 86, Text::FreeMemory);
+    detail(page, 107, Text::CreatedBy, "github.com/euMts");
+    detail(page, 128, Text::Repository, "ai-usage-visualizer");
+    label(page, 13, 163, Text::RestartBoard, light);
+    restartAction.choice.box = button(page, 200, 154, 110, 38, "", touchRestart, nullptr, &restartAction.choice.caption);
+    label(page, 13, 206, Text::ScreenDefaults, light);
+    restoreAction.choice.box = button(page, 200, 197, 110, 38, "", touchRestore, nullptr, &restoreAction.choice.caption);
 }
 }
 
-void createDashboard(bool live) {
+void createDashboard(bool live, const DisplaySettings& initial, UiActions callbacks) {
     liveMode = live;
+    settings = initial;
+    actions = callbacks;
+    // The simulator shows an example address, since it has no network settings.
+    if (!live) {
+        lastState.connection = Connection::Online;
+        strcpy(lastState.address, "192.0.2.10");
+        strcpy(lastState.password, "0123456789ab");
+        lastState.hasKey = true;
+    }
     auto* screen = lv_scr_act();
     lv_obj_remove_style_all(screen);
     lv_obj_clear_flag(screen, LV_OBJ_FLAG_SCROLLABLE);
-    lv_obj_set_style_bg_color(screen, lv_color_hex(0x0D121C), 0);
-    lv_obj_set_style_bg_opa(screen, LV_OPA_COVER, 0);
-    heading = label(screen, 13, 11, live ? "AI Usage" : "", muted);
-    auto* languageButton = panel(screen, 126, 4, 50, 34, 0x263247, 8);
-    languageLabel = label(languageButton, 0, 0, "", light);
-    lv_obj_center(languageLabel);
-    lv_obj_add_event_cb(languageButton, changeLanguage, LV_EVENT_CLICKED, nullptr);
-    auto* button = panel(screen, 184, 4, 126, 34, 0x263247, 8);
-    actionLabel = label(button, 0, 0, "", light);
-    lv_obj_center(actionLabel);
-    lv_obj_add_event_cb(button, live ? toggleSettings : toggle, LV_EVENT_CLICKED, nullptr);
-
-    claude.create(screen, 42, "Claude Code", 0xFF996C);
-    codex.create(screen, 130, "OpenAI Codex", 0x67CCFA);
-    timestamp = label(screen, 13, 216, "", muted);
-    status = label(screen, 232, 216, "", light);
-    if (live) {
-        createSettings(screen);
-        updateDashboard({});
-    } else {
-        refresh();
-    }
+    createHome();
+    createNetwork();
+    createHotspot();
+    createScreen();
+    createOptions();
+    createNight();
+    createBoard();
+    refresh();
+    show(live ? Network : Home);
+    lv_timer_create([](lv_timer_t*) {
+        if (currentPage == Board) updateBoard();
+    }, 1000, nullptr);
 }
 
 void updateDashboard(const LiveState& state) {
     lastState = state;
-    translateLabels();
     const auto& reading = state.reading;
     if (reading.time[0]) {
         claude.update(reading.claude);
@@ -248,27 +543,27 @@ void updateDashboard(const LiveState& state) {
     } else {
         claude.clear();
         codex.clear();
-        lv_label_set_text(timestamp, tr(Text::NoReading));
+        lv_label_set_text_static(timestamp, tr(Text::NoReading));
     }
-    lv_label_set_text(status, connectionText(state.connection));
-    lv_obj_align(status, LV_ALIGN_BOTTOM_RIGHT, -13, -5);
-    const bool online = state.connection == Connection::Online;
-    lv_obj_set_style_text_color(status, lv_color_hex(online ? 0x62E2AF : 0xFFA38B), 0);
+    lv_label_set_text_static(status, connectionText(state.connection));
+    lv_obj_set_style_text_color(status, lv_color_hex(state.connection == Connection::Online ? green : red), 0);
+    updateNetwork();
 
-    if (state.address[0]) {
-        lv_label_set_text(hint, tr(Text::OpenAddress));
-        lv_label_set_text_fmt(address, "http://%s", state.address);
-        lv_label_set_text_fmt(credentials, "admin  /  %s", state.password);
-        if (firstUpdate) waitingForApi = state.connection == Connection::NeedApi;
-        if ((firstUpdate && !waitingForApi) || (waitingForApi && state.connection == Connection::Online)) {
-            waitingForApi = false;
-            lv_obj_add_flag(settings, LV_OBJ_FLAG_HIDDEN);
+    // The setup pages open at startup and close by themselves once the board is ready.
+    const bool setup = currentPage == Network || currentPage == Hotspot;
+    if (!state.address[0]) {
+        if (state.hotspot[0] && !hotspotOffered) {
+            hotspotOffered = true;
+            if (setup) show(Hotspot);
         }
+        return;
+    }
+    if (firstUpdate) {
         firstUpdate = false;
-    } else {
-        lv_label_set_text(hint, tr(Text::WifiNetwork));
-        lv_label_set_text(address, connectionText(state.connection));
-        lv_label_set_text(credentials, tr(state.connection == Connection::NeedWifi ?
-                          Text::ProvideWifi : Text::CheckWifi));
+        waitingForApi = state.connection == Connection::NeedApi;
+        if (setup) show(waitingForApi ? Network : Home);
+    } else if (waitingForApi && state.connection == Connection::Online) {
+        waitingForApi = false;
+        if (setup) show(Home);
     }
 }

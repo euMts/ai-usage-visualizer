@@ -1,5 +1,6 @@
 #include "retina.h"
 #include "i18n/text.h"
+#include "ui/dashboard.h"
 #include <SDL.h>
 #include <algorithm>
 #include <cstdio>
@@ -51,6 +52,16 @@ void readMouse(lv_indev_drv_t*, lv_indev_data_t* data) {
     *data = mouse;
 }
 
+void saveSettings(const DisplaySettings& settings) {
+    screenPower().configure(settings, lv_tick_get());
+}
+
+void restart() {}
+
+BoardStatus boardStatus() {
+    return {SDL_GetTicks() / 1000, 150 * 1024};
+}
+
 void handleEvent(const SDL_Event& event) {
     if (event.type == SDL_WINDOWEVENT && event.window.event == SDL_WINDOWEVENT_EXPOSED) {
         dirty = true;
@@ -94,9 +105,12 @@ int main(int argc, char** argv) {
     }
     SDL_SetWindowMinimumSize(window, width, height);
     inputTimer = setupDisplay(flush, readMouse, configureRetina);
+    screenPower().configure({}, lv_tick_get());
+    createDashboard(false, screenPower().current(), {saveSettings, nullptr, restart, boardStatus});
     SDL_ShowWindow(window);
     Uint32 last = SDL_GetTicks();
     bool running = true;
+    int brightness = -1;
     while (running) {
         SDL_Event event;
         bool resized = false;
@@ -116,9 +130,14 @@ int main(int argc, char** argv) {
         const Uint32 now = SDL_GetTicks();
         lv_tick_inc(now - last);
         last = now;
+        screenPower().tick(lv_tick_get());
         lv_timer_handler();
+        if (brightness != screenPower().level()) {
+            brightness = screenPower().level();
+            dirty = true;
+        }
         if (dirty) {
-            presentCanvas(renderer);
+            presentCanvas(renderer, brightness);
             dirty = false;
         }
         SDL_Delay(8);

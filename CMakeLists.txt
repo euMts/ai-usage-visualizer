@@ -33,7 +33,7 @@ endif()
 add_executable(visualizer MACOSX_BUNDLE simulator/main.cpp ${canvas}
     src/platform/display.cpp src/ui/dashboard.cpp src/ui/fonts.cpp
     src/ui/fonts/accents_16.c src/ui/fonts/accents_18.c
-    src/i18n/text.cpp src/services/demo.cpp "${simulator_font}")
+    src/i18n/text.cpp src/services/demo.cpp src/services/screen.cpp "${simulator_font}")
 set_target_properties(visualizer PROPERTIES MACOSX_BUNDLE_GUI_IDENTIFIER dev.aiusage.visualizer)
 target_include_directories(visualizer PRIVATE src)
 target_link_libraries(visualizer PRIVATE lvgl::lvgl SDL2::SDL2)

@@ -23,19 +23,19 @@ Ele mantém o uso de 5 horas e semanal das duas ferramentas visível em uma tela
 | Área | Estado |
 | --- | --- |
 | Painel, cenários de demonstração e simulador para macOS e Linux | Implementado |
-| Wi-Fi por microSD ou USB, formulário web e consulta à API | Implementado, com validação em placa física pendente |
+| Wi-Fi por hotspot, USB ou microSD, formulário web e consulta à API | Implementado. USB e formulário web conferidos em uma placa |
 | API de uso para macOS e Linux | Implementado. Usada no Ubuntu 26.04. No macOS, só os testes automatizados rodam, na CI |
 | Interface em inglês e português do Brasil | Implementado |
-| Conferência do display e do touch na placa | Valores medidos em uma placa, com conferência neste firmware pendente |
+| Páginas de ajustes com brilho, rotação, horário noturno e dados da placa | Implementado, com conferência das cores e do touch na placa pendente |
 | Firmware compilado no GitHub Releases | Planejado, após a validação do hardware |
 
 ## Hardware
 
 | Placa | Display e touch | Estado |
 | --- | --- | --- |
-| ESP32-2432S028R (Cheap Yellow Display) | ILI9341 320 × 240, XPT2046 | O firmware é gravado e inicia. Falta conferir o display, o touch e o Wi-Fi. |
+| ESP32-2432S028R (Cheap Yellow Display) | ILI9341 320 × 240, XPT2046 | O firmware inicia e se conecta ao Wi-Fi. Falta conferir as cores e o touch. |
 
-As placas vendidas com esse nome têm revisões diferentes. Confira a sua antes de gravar. Para outra revisão, ajuste o controlador do display e os pinos em `platformio.ini`. A orientação e a ordem das cores são definidas em `setup`, no arquivo `src/platform/cyd.cpp`, para um painel RGB nativamente horizontal. Se a imagem aparecer de cabeça para baixo, troque `TFT_MAD_MY` por `TFT_MAD_MX`.
+As placas vendidas com esse nome têm revisões diferentes. Confira a sua antes de gravar. Para outra revisão, ajuste o controlador do display e os pinos em `platformio.ini`. O arquivo `src/platform/cyd.cpp` define a orientação, a inversão de cores e a gama para um painel nativamente horizontal. Se a imagem aparecer de cabeça para baixo, use **Girar** nos ajustes.
 
 | Dispositivo | Pinos GPIO |
 | --- | --- |
@@ -84,7 +84,7 @@ make setup
 | `make simulator` | Compila `build/visualizer.app` no macOS ou `build/visualizer` no Linux |
 | `make firmware` | Compila `.pio/build/cyd/firmware.bin` |
 | `make upload` | Compila e grava a placa por USB |
-| `make wifi` | Envia o nome e a senha do Wi-Fi por USB |
+| `make wifi` | Envia o nome e a senha do Wi-Fi por USB, a partir do `.env` se ele existir |
 | `make monitor` | Abre o monitor serial em 115200 baud |
 | `make api` | Instala a API de uso e a inicia em segundo plano |
 | `make api-remove` | Encerra a API de uso e apaga a chave e os dados dela |
@@ -100,7 +100,7 @@ make monitor PLATFORMIO_MONITOR_PORT=/dev/cu.usbserial-XXXX
 
 Feche o monitor serial antes de gravar ou executar `make wifi`. O aviso do TFT_eSPI sobre `TOUCH_CS` é esperado porque o controlador de touch tem um driver próprio.
 
-O simulador mostra **SIMULADO** e percorre três cenários locais com **Alternar**. Ele não consulta a API.
+O simulador mostra **SIMULADO** e percorre três cenários locais com o botão de atualizar. As páginas de ajustes mostram dados de rede de exemplo. Ele não consulta a API.
 
 ## API de uso
 
@@ -134,20 +134,36 @@ Uma janela que já reiniciou, ou que a ferramenta não informa, aparece como 0%.
 
 Use uma rede de 2,4 GHz. O nome aceita até 32 bytes, e a senha, de 8 a 64 bytes. Deixe a senha vazia para uma rede aberta.
 
-- **USB.** Execute `make wifi` e informe os dados. Use o comando novamente para trocar de rede.
+- **Hotspot.** Sem uma rede salva, ou após cerca de 30 segundos sem conseguir se conectar, a placa cria a própria rede. Entre nela com o nome e a senha da tela, abra `http://192.168.4.1` e informe o seu Wi-Fi. A página **Hotspot** dos ajustes também liga e desliga essa rede.
+- **USB.** Copie `.env.example` para `.env`, preencha-o e execute `make wifi`. Sem o `.env`, o comando pede os dados. O Git ignora o `.env`, e o firmware não o inclui.
 - **microSD.** Em um cartão FAT32, crie `wifi.txt` em UTF-8 sem BOM, com o nome da rede na primeira linha e a senha na segunda. Insira o cartão com a placa desligada e ligue-a. A placa só lê o arquivo quando não há Wi-Fi salvo. Depois, apague o arquivo, pois ele contém a senha em texto claro.
 
 ### API
 
-1. Depois de conectar, a placa mostra um endereço, o usuário `admin` e uma senha que muda a cada reinicialização. Toque em **Configurar** para vê-los novamente.
+1. Depois de conectar, a placa mostra um endereço, o usuário `admin` e uma senha que muda a cada reinicialização. Toque em **Ajustes** para vê-los novamente. O hotspot usa a mesma senha.
 2. Abra o endereço em um aparelho na mesma rede.
 3. Informe a URL completa e a chave da API e selecione **Salvar e consultar**. Para manter a chave salva, deixe o campo vazio sem mudar a URL.
 
 O formulário usa HTTP com autenticação Basic, então a chave passa pela rede em texto claro. Use-o somente em uma rede confiável. A placa guarda os dados do Wi-Fi, a URL e a chave na flash, sem criptografia. Consulte a [política de segurança](SECURITY.md).
 
+### Ajustes
+
+**Ajustes** abre a primeira página, e o botão do meio leva à seguinte.
+
+| Página | Conteúdo |
+| --- | --- |
+| Rede | Endereço, usuário e senha do formulário web, situação da chave da API e estado da conexão |
+| Hotspot | Wi-Fi da própria placa: botão, nome, senha e endereço |
+| Tela | Brilho e tempo para apagar a tela, que por padrão é nunca |
+| Opções | Girar a tela, acendê-la quando algum uso chegar a 85% e idioma |
+| Noite | Horário em que o brilho baixa para 20% |
+| Placa | Versão, tempo ligada, memória livre, autor, repositório, reinício e padrões da tela |
+
+A placa salva essas escolhas, exceto o botão do hotspot. Reiniciar e restaurar pedem um segundo toque.
+
 ### Idioma
 
-Toque em **EN** ou **PT** no topo do painel ou escolha o idioma no formulário web. Na primeira inicialização, toque em **Back** para chegar ao botão. A placa salva a escolha e começa em inglês por padrão.
+Toque em **EN** ou **PT** no topo do painel ou nas opções, ou escolha o idioma no formulário web. Na primeira inicialização, toque em **Back** para chegar ao botão. A placa salva a escolha e começa em inglês por padrão.
 
 O simulador começa em português quando esse é o idioma preferido do sistema e em inglês nos demais casos. `make wifi` segue a variável `LANG` do terminal.
 
@@ -167,9 +183,12 @@ Responda com HTTP 200 e até 1 KiB de JSON. Os consumos são percentuais inteiro
 {
   "claude": {"fiveHours": 64, "weekly": 38},
   "codex": {"fiveHours": 27, "weekly": 52},
-  "updatedAt": "14:32"
+  "updatedAt": "14:32",
+  "clock": "14:33"
 }
 ```
+
+`clock` é a hora local atual. O campo é opcional e só o horário noturno o usa.
 
 Use uma URL direta, sem redirecionamentos, parâmetros ou fragmentos. HTTPS exige um certificado de autoridade pública e acesso a `pool.ntp.org` para ajustar o relógio. Para um servidor local, use o endereço do computador na rede, como `http://192.168.1.10:8000/usage`.
 

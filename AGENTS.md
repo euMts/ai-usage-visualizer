@@ -16,7 +16,7 @@ English and Brazilian Portuguese are both required. English comes first and is t
 ## Changes
 
 - `tools/usage_api.py` always runs in the background. Keep it light, use only the Python standard library, support Python 3.9, and run `make test` after changing it.
-- Code in `src/ui`, `src/services/demo.*`, `src/i18n`, and `src/platform/display.*` is shared by the firmware and the simulator. Run `make firmware` and `make simulator` after changing it.
+- Code in `src/ui`, `src/services/demo.*`, `src/services/screen.*`, `src/i18n`, and `src/platform/display.*` is shared by the firmware and the simulator. Run `make firmware` and `make simulator` after changing it.
 - The simulator draws with `simulator/retina.cpp` on macOS and `simulator/retina_linux.cpp` on Linux. Keep both in step, and say which one you could not run.
 - Keep credentials, usage data, and network details out of source, logs, screenshots, and issues.
 - State only what was tested. Do not claim hardware support before it is validated on a physical board.

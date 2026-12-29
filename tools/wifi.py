@@ -3,6 +3,7 @@ import getpass
 import os
 import sys
 import time
+from pathlib import Path
 
 import serial
 from serial.tools.list_ports import comports
@@ -31,6 +32,23 @@ def tr(key):
     return MESSAGES[key][locale.startswith("pt")]
 
 
+def read_env(path=Path(__file__).resolve().parent.parent / ".env"):
+    """Return the network name and password from .env, or None without a name."""
+    if not path.exists():
+        return None
+    values = {}
+    for line in path.read_text(encoding="utf-8").splitlines():
+        name, separator, value = line.partition("=")
+        if separator and not name.lstrip().startswith("#"):
+            value = value.strip()
+            if len(value) > 1 and value[0] == value[-1] and value[0] in "\"'":
+                value = value[1:-1]
+            values[name.strip()] = value
+    if not values.get("WIFI_SSID"):
+        return None
+    return values["WIFI_SSID"], values.get("WIFI_PASSWORD", "")
+
+
 def main():
     ports = [port.device for port in comports() if port.vid is not None]
     if len(sys.argv) == 2:
@@ -40,8 +58,8 @@ def main():
     else:
         sys.exit(tr("port"))
 
-    ssid = input("SSID: ").encode()
-    password = getpass.getpass(tr("password")).encode()
+    ssid, password = read_env() or (input("SSID: "), getpass.getpass(tr("password")))
+    ssid, password = ssid.encode(), password.encode()
     if not 1 <= len(ssid) <= 32 or (password and not 8 <= len(password) <= 64):
         sys.exit(tr("limits"))
     if any(char in ssid + password for char in (b"\r", b"\n", b"\0")):

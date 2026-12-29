@@ -1,10 +1,12 @@
 #include "network.h"
 #include "i18n/text.h"
+#include "version.h"
 #include <Arduino.h>
 #include <Preferences.h>
 #include <SD.h>
 #include <WebServer.h>
 #include <WiFi.h>
+#include <atomic>
 #include <esp_http_client.h>
 
 // The Arduino WiFiClientSecure header shadows the ESP-IDF bundle header.
@@ -26,13 +28,16 @@ Language savedLanguage;
 WebServer portal(80);
 QueueHandle_t updates;
 LiveState state{};
+WifiSettings wifi{};
 ApiSettings api{};
+std::atomic<bool> hotspotWanted{false};
 char csrf[33];
 uint32_t lastPoll;
 bool pollNow = true;
 
 void publish(Connection connection) {
     state.connection = connection;
+    state.hasKey = api.key[0] != 0;
     xQueueOverwrite(updates, &state);
 }
 
@@ -94,13 +99,13 @@ const char form[] PROGMEM = R"html(<!doctype html>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>%TITLE% | AI Usage</title>
 <style>
-body{margin:0;background:#0d121c;color:#f2f5fa;font:16px system-ui}
+body{margin:0;background:#000;color:#fff;font:16px system-ui}
 main{max-width:440px;margin:8vh auto;padding:24px}
-h1{font-size:26px}p,small{color:#b0b9cb;line-height:1.5}
+h1{font-size:26px}p,small{color:#c8ccd0;line-height:1.5}
 label{display:block;margin:24px 0 8px}
 input,select,button{box-sizing:border-box;width:100%;padding:14px;border-radius:9px;font:inherit}
-input,select{background:#1b2331;color:inherit;border:1px solid #45536c}
-button{background:#62e2af;color:#0d121c;border:0;font-weight:600;margin-top:24px;cursor:pointer}
+input,select{background:#181c20;color:inherit;border:1px solid #586068}
+a{color:#30b0ff}button{background:#00e060;color:#000;border:0;font-weight:600;margin-top:24px;cursor:pointer}
 </style>
 <main><h1>AI Usage</h1><p>%INTRO%</p>
 <form method="post" action="/save" autocomplete="off">
@@ -113,7 +118,17 @@ button{background:#62e2af;color:#0d121c;border:0;font-weight:600;margin-top:24px
 <input id="key" name="key" type="password" maxlength="192" %REQUIRED%>
 <small>%HELP%</small>
 <button>%SAVE%</button>
-</form></main></html>)html";
+</form>
+<form method="post" action="/wifi" autocomplete="off">
+<input type="hidden" name="token" value="%TOKEN%">
+<label for="ssid">%SSID_LABEL%</label>
+<input id="ssid" name="ssid" required maxlength="32" value="%SSID%">
+<label for="password">%PASSWORD_LABEL%</label>
+<input id="password" name="password" type="password" maxlength="64">
+<small>%WIFI_HELP%</small>
+<button>%WIFI_SAVE%</button>
+</form><p><small>AI Usage Visualizer )html" APP_VERSION R"html(<br><a href="https://github.com/euMts/ai-usage-visualizer">github.com/euMts/ai-usage-visualizer</a></small></p>
+</main></html>)html";
 
 bool authorize() {
     portal.sendHeader("Cache-Control", "no-store");
@@ -121,6 +136,15 @@ bool authorize() {
     if (portal.authenticate("admin", state.password)) return true;
     portal.requestAuthentication(BASIC_AUTH, "AI Usage");
     return false;
+}
+
+String escapeHtml(const char* text) {
+    String result(text);
+    result.replace("&", "&amp;");
+    result.replace("\"", "&quot;");
+    result.replace("<", "&lt;");
+    result.replace(">", "&gt;");
+    return result;
 }
 
 void showForm() {
@@ -137,12 +161,13 @@ void showForm() {
     page.replace("%TOKEN%", csrf);
     page.replace("%REQUIRED%", api.key[0] ? "" : "required");
     page.replace("%HELP%", tr(api.key[0] ? Text::FormKeepKey : Text::FormSendKey));
-    String url(api.url);
-    url.replace("&", "&amp;");
-    url.replace("\"", "&quot;");
-    url.replace("<", "&lt;");
-    url.replace(">", "&gt;");
-    page.replace("%URL%", url);
+    page.replace("%SSID_LABEL%", tr(Text::WifiName));
+    page.replace("%PASSWORD_LABEL%", tr(Text::Password));
+    page.replace("%WIFI_HELP%", tr(Text::FormWifiHelp));
+    page.replace("%WIFI_SAVE%", tr(Text::FormWifiSave));
+    // Last, so that a saved value is never taken for a placeholder.
+    page.replace("%URL%", escapeHtml(api.url));
+    page.replace("%SSID%", escapeHtml(wifi.ssid));
     portal.send(200, "text/html; charset=utf-8", page);
 }
 
@@ -155,12 +180,26 @@ bool validUrl(const String& url) {
            url.indexOf('?') < 0 && url.indexOf(' ') < 0 && url.indexOf('\r') < 0 && url.indexOf('\n') < 0;
 }
 
-void saveForm() {
-    if (!authorize()) return;
-    if (portal.arg("token") != csrf) {
-        portal.send(403, "text/plain; charset=utf-8", tr(Text::FormReopen));
+bool acceptForm() {
+    if (!authorize()) return false;
+    if (portal.arg("token") == csrf) return true;
+    portal.send(403, "text/plain; charset=utf-8", tr(Text::FormReopen));
+    return false;
+}
+
+void saveWifiForm() {
+    if (!acceptForm()) return;
+    if (!saveWifi(portal.arg("ssid"), portal.arg("password"))) {
+        portal.send(400, "text/plain; charset=utf-8", tr(Text::FormWifiInvalid));
         return;
     }
+    portal.send(200, "text/plain; charset=utf-8", tr(Text::FormWifiSaved));
+    delay(500);
+    ESP.restart();
+}
+
+void saveForm() {
+    if (!acceptForm()) return;
     String url = portal.arg("url");
     String key = portal.arg("key");
     url.trim();
@@ -230,38 +269,66 @@ Connection fetch() {
     return parseReading(response.body, state.reading) ? Connection::Online : Connection::InvalidData;
 }
 
-void networkTask(void*) {
-    WifiSettings wifi{};
-    if (storage.getBytes("wifi", &wifi, sizeof(wifi)) != sizeof(wifi)) {
-        wifi = {};
-        publish(Connection::NeedWifi);
+// Applies the last request and tells the screen about it.
+void updateHotspot() {
+    const bool active = state.hotspot[0];
+    if (hotspotWanted == active) return;
+    if (active) {
+        WiFi.softAPdisconnect(true);
+        state.hotspot[0] = 0;
     } else {
-        storage.getBytes("api", &api, sizeof(api));
-        WiFi.persistent(false);
-        WiFi.mode(WIFI_STA);
-        WiFi.setAutoReconnect(true);
+        uint8_t mac[6];
+        WiFi.macAddress(mac);
+        char name[sizeof(state.hotspot)];
+        snprintf(name, sizeof(name), "AI-Usage-%02X%02X", mac[4], mac[5]);
+        if (WiFi.softAP(name, state.password)) {
+            strcpy(state.hotspot, name);
+        } else {
+            hotspotWanted = false;
+        }
+    }
+    publish(state.connection);
+}
+
+void networkTask(void*) {
+    storage.getBytes("api", &api, sizeof(api));
+    if (storage.getBytes("wifi", &wifi, sizeof(wifi)) != sizeof(wifi)) wifi = {};
+    WiFi.persistent(false);
+    WiFi.mode(WIFI_STA);
+    // The loop below retries, because each attempt disturbs whoever is using the hotspot.
+    WiFi.setAutoReconnect(false);
+    if (wifi.ssid[0]) {
         WiFi.begin(wifi.ssid, wifi.password);
         publish(Connection::Connecting);
-        portal.on("/", HTTP_GET, showForm);
-        portal.on("/save", HTTP_POST, saveForm);
+    } else {
+        hotspotWanted = true;
+        publish(Connection::NeedWifi);
     }
+    portal.on("/", HTTP_GET, showForm);
+    portal.on("/save", HTTP_POST, saveForm);
+    portal.on("/wifi", HTTP_POST, saveWifiForm);
+    portal.begin();
 
     uint32_t retry = millis();
+    int failures = 0;
+    bool automaticHotspot = false;
     while (true) {
         checkSerial();
         if (language() != savedLanguage) {
             savedLanguage = language();
             storage.putUChar("lang", static_cast<uint8_t>(savedLanguage));
         }
+        updateHotspot();
+        portal.handleClient();
         if (wifi.ssid[0] && WiFi.status() == WL_CONNECTED) {
             if (!state.address[0]) {
                 strcpy(state.address, WiFi.localIP().toString().c_str());
-                portal.begin();
                 configTime(0, 0, "pool.ntp.org");
                 pollNow = true;
+                failures = 0;
+                if (automaticHotspot) hotspotWanted = automaticHotspot = false;
                 publish(api.url[0] ? Connection::Loading : Connection::NeedApi);
             }
-            portal.handleClient();
             if (api.url[0] && (pollNow || millis() - lastPoll >= 60000)) {
                 pollNow = false;
                 publish(fetch());
@@ -269,11 +336,14 @@ void networkTask(void*) {
             }
         } else if (wifi.ssid[0]) {
             if (state.address[0]) {
-                portal.stop();
                 state.address[0] = 0;
+                retry = millis();
+                WiFi.reconnect();
                 publish(Connection::Connecting);
             }
-            if (millis() - retry >= 30000) {
+            if (millis() - retry >= 15000 && !(state.hotspot[0] && WiFi.softAPgetStationNum())) {
+                // After two failures, offer the hotspot once. The user can still turn it off.
+                if (++failures == 2 && !hotspotWanted) hotspotWanted = automaticHotspot = true;
                 WiFi.reconnect();
                 retry = millis();
             }
@@ -303,6 +373,10 @@ void startNetwork() {
     if (xTaskCreate(networkTask, "network", 12288, nullptr, 1, nullptr) != pdPASS) {
         publish(Connection::StorageError);
     }
+}
+
+void requestHotspot(bool on) {
+    hotspotWanted = on;
 }
 
 bool readState(LiveState& result) {

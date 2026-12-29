@@ -12,7 +12,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 - Touchscreen dashboard with 5-hour and weekly usage for Claude Code and OpenAI Codex.
 - Firmware for the ESP32-2432S028R, with the orientation, colors, and touch limits measured on one board.
-- Wi-Fi setup by microSD or USB, a web settings form, and API polling.
+- Wi-Fi setup by the board's own hotspot, USB with `.env`, or microSD, a web settings form, and API polling.
+- Settings pages for the network, hotspot, screen, rotation, night hours, and board details.
 - Lightweight usage API for macOS and Linux that runs in the background.
 - Native simulator for macOS and Linux with demo scenarios.
 - English and Brazilian Portuguese interface, with a saved language choice on the board.
