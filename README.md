@@ -16,7 +16,7 @@ It keeps the 5-hour and weekly usage of both tools visible on a small display, a
 *Rendered from the project's UI code with simulated data. This is not a photo of a board.*
 
 > [!IMPORTANT]
-> The board reads usage from an HTTP API that you provide. This repository does not include that API or connect to Claude or OpenAI accounts. See the [API contract](#api-contract).
+> The board reads usage from an HTTP API on your network. Use the [included one](#usage-api), which runs in the background on macOS or Linux, or write your own from the [API contract](#api-contract).
 
 ## Status
 
@@ -24,17 +24,18 @@ It keeps the 5-hour and weekly usage of both tools visible on a small display, a
 | --- | --- |
 | Dashboard, demo scenarios, and simulator for macOS and Linux | Implemented |
 | Wi-Fi setup by microSD or USB, web settings form, API polling | Implemented, pending validation on a physical board |
+| Usage API for macOS and Linux | Implemented. Used on Ubuntu 26.04. On macOS, only the automated tests run, in CI |
 | English and Brazilian Portuguese interface | Implemented |
-| Touch calibration and display checks on the board | Planned |
+| Display and touch checks on the board | Settings measured on one board, pending a check with this firmware |
 | Prebuilt firmware in GitHub Releases | Planned, after hardware validation |
 
 ## Hardware
 
 | Board | Display and touch | State |
 | --- | --- | --- |
-| ESP32-2432S028R (Cheap Yellow Display) | ILI9341 320 × 240, XPT2046 | Firmware builds. Physical validation is pending. |
+| ESP32-2432S028R (Cheap Yellow Display) | ILI9341 320 × 240, XPT2046 | Firmware flashes and starts. Checks of the display, touch, and Wi-Fi are pending. |
 
-Boards sold under this name come in different revisions. Check yours before flashing. For another revision, adjust the display controller and pins in `platformio.ini`.
+Boards sold under this name come in different revisions. Check yours before flashing. For another revision, adjust the display controller and pins in `platformio.ini`. The orientation and color order are set in `setup`, in `src/platform/cyd.cpp`, for a natively landscape RGB panel. If the image is upside down, replace `TFT_MAD_MY` with `TFT_MAD_MX`.
 
 | Device | GPIO pins |
 | --- | --- |
@@ -42,7 +43,7 @@ Boards sold under this name come in different revisions. Check yours before flas
 | microSD on VSPI, during startup | SCLK 18, MOSI 23, MISO 19, CS 5 |
 | XPT2046 on VSPI | SCLK 25, MOSI 32, MISO 39, CS 33, IRQ 36 |
 
-On a first run, check the backlight, orientation, colors, and the four touch corners. The touch limits in `readTouch`, in `src/platform/cyd.cpp`, are provisional.
+On a first run, check the backlight, orientation, colors, and the four touch corners. The touch limits in `readTouch`, in the same file, were measured on one board.
 
 ## Install
 
@@ -85,6 +86,9 @@ make setup
 | `make upload` | Builds and flashes the board over USB |
 | `make wifi` | Sends the Wi-Fi name and password over USB |
 | `make monitor` | Opens the serial monitor at 115200 baud |
+| `make api` | Installs the usage API and starts it in the background |
+| `make api-remove` | Stops the usage API and deletes its key and data |
+| `make test` | Tests the usage API |
 
 With more than one serial port, name the one to use. On Linux, it is usually `/dev/ttyUSB0`:
 
@@ -97,6 +101,32 @@ make monitor PLATFORMIO_MONITOR_PORT=/dev/cu.usbserial-XXXX
 Close the serial monitor before flashing or running `make wifi`. The TFT_eSPI warning about `TOUCH_CS` is expected because the touch controller has its own driver.
 
 The simulator shows **SIMULATED** and cycles through three local scenarios with **Next**. It does not call the API.
+
+## Usage API
+
+`make api` starts a small server that also starts when you log in, using systemd on Linux and launchd on macOS. It needs only Python 3.9 or later and [Codex](https://developers.openai.com/codex) signed in. It never reads your account tokens.
+
+1. Run `make api`. It prints the URL and key for the [board's web form](#api). Run it again after moving this folder or updating Node.js.
+2. In Claude Code's `settings.json`, set the command it printed as the status line. To keep your current status line, add its command at the end:
+
+   ```json
+   {
+     "statusLine": {
+       "type": "command",
+       "command": "python3 /path/to/ai-usage-visualizer/tools/usage_api.py statusline ~/.claude/statusline.sh"
+     }
+   }
+   ```
+
+3. Send a message in Claude Code. Until the first reading, the API answers with HTTP 503 and the board shows **Offline**.
+4. Allow TCP port 8765 on your local network if a firewall is on. With ufw, use your own network range: `sudo ufw allow from 192.168.1.0/24 to any port 8765 proto tcp`. On macOS, allow Python if the system asks.
+
+| Tool | Source | Refresh |
+| --- | --- | --- |
+| Claude Code | [Status line data](https://code.claude.com/docs/en/statusline), sent only to Claude.ai subscribers | While you use Claude Code on this computer |
+| Codex | `codex app-server` | When the board asks, at most every 5 minutes |
+
+A window that has reset, or that the tool does not report, shows 0%. The time on the display is that of the older of the two readings. Reserve a fixed address for the computer in your router, because the board stores the URL.
 
 ## Configure the board
 
@@ -161,7 +191,7 @@ The last valid reading stays on screen after an error. The bar color and label f
 | `src/platform/` | Display, touch, Wi-Fi, web form, and API requests |
 | `simulator/` | Window and high-resolution drawing with SDL2, using Core Graphics and Core Text on macOS and stb on Linux |
 | `include/` | LVGL settings and firmware version |
-| `tools/` | Wi-Fi setup script and Python requirements |
+| `tools/` | Usage API and its tests, Wi-Fi setup script, and Python requirements |
 
 The code uses C++, the Arduino framework for ESP32, LVGL, TFT_eSPI, and XPT2046_Touchscreen. Versions are pinned in `platformio.ini`, `CMakeLists.txt`, and `tools/requirements.txt`.
 

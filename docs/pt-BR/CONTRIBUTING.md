@@ -14,7 +14,7 @@ Relate vulnerabilidades pela [política de segurança](SECURITY.md). Não inclua
 
 1. Faça um fork do repositório e crie um branch a partir de `main`.
 2. Siga o [README](README.md) para instalar as ferramentas. Mantenha a alteração focada e siga o estilo do código próximo.
-3. Execute `make firmware` e `make simulator`. Nenhum dos dois precisa de uma placa. O simulador funciona no macOS e no Linux, e a CI o compila nos dois.
+3. Execute `make firmware`, `make simulator` e `make test`. Nenhum deles precisa de uma placa. O simulador funciona no macOS e no Linux, e a CI o compila nos dois.
 4. Atualize os textos da interface e a documentação em inglês e português do Brasil quando eles mudarem. Se você souber só um dos idiomas, avise no pull request e peça ajuda com o outro.
 5. Abra um pull request para `main` com uma descrição curta e as verificações realizadas.
 
