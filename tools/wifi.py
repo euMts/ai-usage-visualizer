@@ -8,10 +8,12 @@ import serial
 from serial.tools.list_ports import comports
 
 
+EXAMPLE_PORT = "/dev/cu.usbserial-XXXX" if sys.platform == "darwin" else "/dev/ttyUSB0"
+
 # Every message needs both languages: (English, Brazilian Portuguese).
 MESSAGES = {
-    "port": ("Pass the port with make wifi PORT=/dev/cu.usbserial-XXXX",
-             "Informe a porta com make wifi PORT=/dev/cu.usbserial-XXXX"),
+    "port": (f"Pass the port with make wifi PORT={EXAMPLE_PORT}",
+             f"Informe a porta com make wifi PORT={EXAMPLE_PORT}"),
     "password": ("Wi-Fi password: ", "Senha do Wi-Fi: "),
     "limits": ("Check the SSID (1 to 32 bytes) and password (empty or 8 to 64 bytes).",
                "Confira o SSID (1 a 32 bytes) e a senha (vazia ou de 8 a 64 bytes)."),

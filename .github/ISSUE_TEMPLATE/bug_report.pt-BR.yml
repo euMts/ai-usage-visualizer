@@ -13,6 +13,7 @@ body:
       options:
         - Firmware na placa
         - Simulador macOS
+        - Simulador Linux
         - Compilação ou instalação
         - Documentação
     validations:
@@ -33,6 +34,6 @@ body:
     id: environment
     attributes:
       label: Ambiente
-      description: Commit ou versão do firmware (exibida no monitor serial ao iniciar), versão do macOS e modelo e revisão exatos da placa, se for relevante.
+      description: Commit ou versão do firmware (exibida no monitor serial ao iniciar), versão do sistema operacional e modelo e revisão exatos da placa, se for relevante.
     validations:
       required: true

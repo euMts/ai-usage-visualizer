@@ -14,7 +14,7 @@ Report vulnerabilities through the [security policy](SECURITY.md). Keep API keys
 
 1. Fork the repository and create a branch from `main`.
 2. Follow the [README](README.md) to install the tools. Keep the change focused and match the style of nearby code.
-3. Run `make firmware` and `make simulator`. Neither needs a board. The simulator requires macOS, and CI builds both.
+3. Run `make firmware` and `make simulator`. Neither needs a board. The simulator runs on macOS and Linux, and CI builds it on both.
 4. Update the interface text and documentation in English and Brazilian Portuguese when they change. If you know only one language, say so in the pull request and ask for help with the other.
 5. Open a pull request against `main` with a short description and the checks you ran.
 

@@ -1,6 +1,6 @@
 # AI Usage Visualizer
 
-ESP32 touchscreen dashboard built with Arduino, PlatformIO, and LVGL 8.3, plus a native macOS simulator. See the [README](README.md) for commands and structure.
+ESP32 touchscreen dashboard built with Arduino, PlatformIO, and LVGL 8.3, plus a native simulator for macOS and Linux. See the [README](README.md) for commands and structure.
 
 ## Languages
 
@@ -16,6 +16,7 @@ English and Brazilian Portuguese are both required. English comes first and is t
 ## Changes
 
 - Code in `src/ui`, `src/services/demo.*`, `src/i18n`, and `src/platform/display.*` is shared by the firmware and the simulator. Run `make firmware` and `make simulator` after changing it.
+- The simulator draws with `simulator/retina.cpp` on macOS and `simulator/retina_linux.cpp` on Linux. Keep both in step, and say which one you could not run.
 - Keep credentials, usage data, and network details out of source, logs, screenshots, and issues.
 - State only what was tested. Do not claim hardware support before it is validated on a physical board.
 - Commit, push, or publish releases only when explicitly requested.
