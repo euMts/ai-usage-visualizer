@@ -16,7 +16,7 @@ Ele mantém o uso de 5 horas e semanal das duas ferramentas visível em uma tela
 *Imagem gerada pelo código da interface com dados simulados. Não é a foto de uma placa.*
 
 > [!IMPORTANT]
-> A placa lê o consumo de uma API HTTP fornecida por você. Este repositório não inclui essa API nem se conecta a contas do Claude ou da OpenAI. Consulte o [contrato da API](#contrato-da-api).
+> A placa lê o consumo de uma API HTTP na sua rede. Use a [incluída aqui](#api-de-uso), que roda em segundo plano no macOS ou no Linux, ou crie a sua a partir do [contrato da API](#contrato-da-api).
 
 ## Situação
 
@@ -24,17 +24,18 @@ Ele mantém o uso de 5 horas e semanal das duas ferramentas visível em uma tela
 | --- | --- |
 | Painel, cenários de demonstração e simulador para macOS e Linux | Implementado |
 | Wi-Fi por microSD ou USB, formulário web e consulta à API | Implementado, com validação em placa física pendente |
+| API de uso para macOS e Linux | Implementado. Usada no Ubuntu 26.04. No macOS, só os testes automatizados rodam, na CI |
 | Interface em inglês e português do Brasil | Implementado |
-| Calibração do touch e conferência do display na placa | Planejado |
+| Conferência do display e do touch na placa | Valores medidos em uma placa, com conferência neste firmware pendente |
 | Firmware compilado no GitHub Releases | Planejado, após a validação do hardware |
 
 ## Hardware
 
 | Placa | Display e touch | Estado |
 | --- | --- | --- |
-| ESP32-2432S028R (Cheap Yellow Display) | ILI9341 320 × 240, XPT2046 | O firmware compila. A validação física está pendente. |
+| ESP32-2432S028R (Cheap Yellow Display) | ILI9341 320 × 240, XPT2046 | O firmware é gravado e inicia. Falta conferir o display, o touch e o Wi-Fi. |
 
-As placas vendidas com esse nome têm revisões diferentes. Confira a sua antes de gravar. Para outra revisão, ajuste o controlador do display e os pinos em `platformio.ini`.
+As placas vendidas com esse nome têm revisões diferentes. Confira a sua antes de gravar. Para outra revisão, ajuste o controlador do display e os pinos em `platformio.ini`. A orientação e a ordem das cores são definidas em `setup`, no arquivo `src/platform/cyd.cpp`, para um painel RGB nativamente horizontal. Se a imagem aparecer de cabeça para baixo, troque `TFT_MAD_MY` por `TFT_MAD_MX`.
 
 | Dispositivo | Pinos GPIO |
 | --- | --- |
@@ -42,7 +43,7 @@ As placas vendidas com esse nome têm revisões diferentes. Confira a sua antes 
 | microSD no VSPI, durante a inicialização | SCLK 18, MOSI 23, MISO 19, CS 5 |
 | XPT2046 no VSPI | SCLK 25, MOSI 32, MISO 39, CS 33, IRQ 36 |
 
-Na primeira execução, confira a iluminação, a orientação, as cores e os quatro cantos do touch. Os limites do touch em `readTouch`, no arquivo `src/platform/cyd.cpp`, são provisórios.
+Na primeira execução, confira a iluminação, a orientação, as cores e os quatro cantos do touch. Os limites do touch em `readTouch`, no mesmo arquivo, foram medidos em uma placa.
 
 ## Instalação
 
@@ -85,6 +86,9 @@ make setup
 | `make upload` | Compila e grava a placa por USB |
 | `make wifi` | Envia o nome e a senha do Wi-Fi por USB |
 | `make monitor` | Abre o monitor serial em 115200 baud |
+| `make api` | Instala a API de uso e a inicia em segundo plano |
+| `make api-remove` | Encerra a API de uso e apaga a chave e os dados dela |
+| `make test` | Testa a API de uso |
 
 Com mais de uma porta serial, informe qual usar. No Linux, costuma ser `/dev/ttyUSB0`:
 
@@ -97,6 +101,32 @@ make monitor PLATFORMIO_MONITOR_PORT=/dev/cu.usbserial-XXXX
 Feche o monitor serial antes de gravar ou executar `make wifi`. O aviso do TFT_eSPI sobre `TOUCH_CS` é esperado porque o controlador de touch tem um driver próprio.
 
 O simulador mostra **SIMULADO** e percorre três cenários locais com **Alternar**. Ele não consulta a API.
+
+## API de uso
+
+`make api` inicia um pequeno servidor, que também inicia quando você entra na sessão, com systemd no Linux e launchd no macOS. Ele precisa apenas do Python 3.9 ou posterior e do [Codex](https://developers.openai.com/codex) com a conta conectada. Os tokens das suas contas nunca são lidos.
+
+1. Execute `make api`. O comando mostra a URL e a chave para o [formulário web da placa](#api). Execute-o de novo se mover esta pasta ou atualizar o Node.js.
+2. No `settings.json` do Claude Code, use o comando exibido como statusline. Para manter a sua statusline atual, coloque o comando dela no final:
+
+   ```json
+   {
+     "statusLine": {
+       "type": "command",
+       "command": "python3 /caminho/para/ai-usage-visualizer/tools/usage_api.py statusline ~/.claude/statusline.sh"
+     }
+   }
+   ```
+
+3. Envie uma mensagem no Claude Code. Até a primeira leitura, a API responde com HTTP 503 e a placa mostra **Offline**.
+4. Libere a porta TCP 8765 na rede local se houver um firewall ativo. Com o ufw, use a faixa da sua rede: `sudo ufw allow from 192.168.1.0/24 to any port 8765 proto tcp`. No macOS, permita o Python se o sistema perguntar.
+
+| Ferramenta | Origem | Atualização |
+| --- | --- | --- |
+| Claude Code | [Dados da statusline](https://code.claude.com/docs/en/statusline), enviados só a assinantes do Claude.ai | Enquanto você usa o Claude Code neste computador |
+| Codex | `codex app-server` | Quando a placa pede, no máximo a cada 5 minutos |
+
+Uma janela que já reiniciou, ou que a ferramenta não informa, aparece como 0%. O horário na tela é o da leitura mais antiga entre as duas. Reserve um endereço fixo para o computador no roteador, porque a placa guarda a URL.
 
 ## Configuração da placa
 
@@ -161,7 +191,7 @@ A última leitura válida continua na tela após um erro. A cor da barra e o tex
 | `src/platform/` | Display, touch, Wi-Fi, formulário web e requisições à API |
 | `simulator/` | Janela e desenho em alta resolução com SDL2, usando Core Graphics e Core Text no macOS e stb no Linux |
 | `include/` | Configuração do LVGL e versão do firmware |
-| `tools/` | Script de configuração do Wi-Fi e dependências Python |
+| `tools/` | API de uso e seus testes, script de configuração do Wi-Fi e dependências Python |
 
 O código usa C++, o framework Arduino para ESP32, LVGL, TFT_eSPI e XPT2046_Touchscreen. As versões estão fixadas em `platformio.ini`, `CMakeLists.txt` e `tools/requirements.txt`.
 

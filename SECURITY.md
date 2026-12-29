@@ -15,6 +15,7 @@ Until the first release, only the latest commit on `main` receives security fixe
 - The web form uses HTTP with Basic authentication. Anyone able to read traffic on your network can see the login and the API key. Use a trusted network and never expose the board to the internet.
 - The Wi-Fi password, API URL, and API key are stored unencrypted in the board's flash. Someone with physical access can read them.
 - The board accepts plain HTTP API URLs. Prefer HTTPS, especially outside your local network.
+- The usage API listens on every network interface over plain HTTP and requires its key. The key is stored in `~/.local/share/ai-usage-visualizer`, readable only by your user. To replace it, run `make api-remove` and `make api`.
 - `wifi.txt` holds the Wi-Fi password in plain text. Delete it from the card after setup.
 
 ## Protect your credentials

@@ -27,9 +27,9 @@ void readTouch(lv_indev_drv_t*, lv_indev_data_t* data) {
         return;
     }
     const auto point = touch.getPoint();
-    // Provisional limits until the board is calibrated.
-    data->point.x = constrain(map(point.x, 200, 3700, 0, width - 1), 0, width - 1);
-    data->point.y = constrain(map(point.y, 240, 3800, 0, height - 1), 0, height - 1);
+    // Limits measured on one board.
+    data->point.x = constrain(map(point.x, 195, 3809, 0, width - 1), 0, width - 1);
+    data->point.y = constrain(map(point.y, 301, 3785, 0, height - 1), 0, height - 1);
     data->state = LV_INDEV_STATE_PRESSED;
 }
 }
@@ -39,6 +39,10 @@ void setup() {
     Serial.println("AI Usage Visualizer " APP_VERSION);
     screen.init();
     screen.setRotation(1);
+    // This panel is natively landscape, so the rotation above only provides the 320 x 240 size.
+    // It also expects RGB, while the library assumes BGR for this driver.
+    screen.writecommand(TFT_MADCTL);
+    screen.writedata(TFT_MAD_MY | TFT_MAD_RGB);
     startNetwork();
     touchBus.begin(25, 39, 32, 33);
     touch.begin(touchBus);
