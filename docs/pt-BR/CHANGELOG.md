@@ -8,6 +8,10 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ## [Não lançado]
 
+### Corrigido
+
+- Cores invertidas na tela da ESP32-2432S028R.
+
 ## [0.3.0] - 2026-12-30
 
 ### Adicionado

@@ -26,7 +26,7 @@ Ele mantém o uso de 5 horas e semanal das duas ferramentas visível em uma tela
 | Wi-Fi por hotspot, USB ou microSD, formulário web e consulta à API | Implementado. USB e formulário web conferidos em uma placa |
 | API de uso para macOS e Linux | Implementado. Usada no Ubuntu 26.04. No macOS, só os testes automatizados rodam, na CI |
 | Interface em inglês e português do Brasil | Implementado |
-| Páginas de ajustes com brilho, rotação e dados da placa | Implementado, com conferência das cores e do touch na placa pendente |
+| Páginas de ajustes com brilho, rotação e dados da placa | Implementado. Usado em uma placa |
 | Atualização por Wi-Fi | Implementada. A verificação, uma atualização completa e a volta à versão anterior foram testadas em uma placa |
 | Firmware compilado no GitHub Releases | A partir da versão 0.1.0, para a placa abaixo |
 
@@ -34,9 +34,9 @@ Ele mantém o uso de 5 horas e semanal das duas ferramentas visível em uma tela
 
 | Placa | Display e touch | Estado |
 | --- | --- | --- |
-| ESP32-2432S028R (Cheap Yellow Display) | ILI9341 320 × 240, XPT2046 | O firmware inicia e se conecta ao Wi-Fi. Falta conferir as cores e o touch. |
+| ESP32-2432S028R (Cheap Yellow Display) | ILI9341 320 × 240, XPT2046 | O firmware inicia e se conecta ao Wi-Fi. Cores conferidas em uma placa. Falta conferir os quatro cantos do touch. |
 
-As placas vendidas com esse nome têm revisões diferentes. Confira a sua antes de gravar. Para outra revisão, ajuste o controlador do display e os pinos em `platformio.ini`. O arquivo `src/platform/cyd.cpp` define a orientação, a inversão de cores e a gama para um painel nativamente horizontal. Se a imagem aparecer de cabeça para baixo, use **Girar** nos ajustes.
+As placas vendidas com esse nome têm revisões diferentes. Confira a sua antes de gravar. Para outra revisão, ajuste o controlador do display e os pinos em `platformio.ini`. O arquivo `src/platform/cyd.cpp` define a orientação, a ordem e a inversão das cores e a gama para um painel nativamente horizontal. Se a imagem aparecer de cabeça para baixo, use **Girar** nos ajustes.
 
 | Dispositivo | Pinos GPIO |
 | --- | --- |

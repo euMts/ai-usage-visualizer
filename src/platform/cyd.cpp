@@ -43,7 +43,7 @@ void readTouch(lv_indev_drv_t*, lv_indev_data_t* data) {
 // This panel is natively landscape. The two values are half a turn apart.
 void applyRotation(bool rotated) {
     screen.writecommand(TFT_MADCTL);
-    screen.writedata((rotated ? TFT_MAD_MX : TFT_MAD_MY) | TFT_MAD_BGR);
+    screen.writedata((rotated ? TFT_MAD_MX : TFT_MAD_MY) | TFT_MAD_RGB);
 }
 
 DisplaySettings loadSettings() {
@@ -95,9 +95,10 @@ void setup() {
     const auto settings = loadSettings();
     // The rotation above only provides the 320 x 240 size.
     applyRotation(settings.rotated);
-    // This is not a genuine ILI9341: colors come out inverted, and washed out until the gamma
-    // curve is selected again. See https://github.com/Bodmer/TFT_eSPI/issues/2985.
-    screen.invertDisplay(true);
+    // This is not a genuine ILI9341: it uses the RGB order without inversion, and colors come out
+    // washed out until the gamma curve is selected again. See https://github.com/Bodmer/TFT_eSPI/issues/2985.
+    // Versions up to 0.3.0 turned the inversion on, and an update restarts without cutting the power.
+    screen.invertDisplay(false);
     screen.writecommand(ILI9341_GAMMASET);
     screen.writedata(2);
     delay(120);
