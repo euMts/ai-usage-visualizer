@@ -512,7 +512,7 @@ void createDashboard(bool live, const DisplaySettings& initial, UiActions callba
     if (!live) {
         lastState.connection = Connection::Online;
         strcpy(lastState.address, "192.0.2.10");
-        strcpy(lastState.password, "0123456789ab");
+        strcpy(lastState.password, "01234567");
         lastState.hasKey = true;
     }
     auto* screen = lv_scr_act();

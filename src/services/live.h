@@ -15,7 +15,7 @@ enum class Connection {
 struct LiveState {
     Connection connection;
     char address[16];
-    char password[13];
+    char password[9];
     char hotspot[17];  // Name of the board's own network. Empty while it is off.
     bool hasKey;
     Reading reading;

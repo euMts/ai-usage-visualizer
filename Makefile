@@ -6,7 +6,7 @@ SIMULATOR := $(if $(filter Darwin,$(shell uname -s)),./build/visualizer.app/Cont
 
 .PHONY: setup simulator run firmware upload monitor wifi api api-remove test
 setup:
-	python3 -m pip install --upgrade --target .tools -r tools/requirements.txt
+	env -u PYTHONPATH python3 -m pip install --upgrade --target .tools -r tools/requirements.txt
 
 simulator:
 	$(CMAKE) -S . -B build -DCMAKE_BUILD_TYPE=Release $(if $(wildcard .tools/lvgl-8.3.11.tar.gz),-DLVGL_ARCHIVE=$(abspath .tools/lvgl-8.3.11.tar.gz)) $(if $(wildcard .tools/stb.tar.gz),-DSTB_ARCHIVE=$(abspath .tools/stb.tar.gz))
