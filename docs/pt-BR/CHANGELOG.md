@@ -8,6 +8,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ## [Não lançado]
 
+## [0.4.0] - 2026-12-30
+
 ### Adicionado
 
 - Página da API de uso no navegador, aberta só no computador que a roda.
