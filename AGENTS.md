@@ -7,7 +7,7 @@ ESP32 touchscreen dashboard built with Arduino, PlatformIO, and LVGL 8.3, plus a
 English and Brazilian Portuguese are both required. English comes first and is the default.
 
 - Add every user-facing string to `TEXTS` in [src/i18n/text.h](src/i18n/text.h) with both translations and read it with `tr()`. This covers the display, the web form, serial messages meant for people, and simulator errors. `tools/wifi.py` and `tools/usage_api.py` keep their own `MESSAGES` tables under the same rule.
-- Users choose the language. Keep the selector on the dashboard and in the web form, and keep the choice saved on the board.
+- Users choose the language. Keep the selector in the settings pages and in the web form, and keep the choice saved on the board.
 - Update both versions of a document in the same change. English files live in the root and their translations live in `docs/pt-BR/` under the same name. Each one starts with a badge that links to the other. Issue forms use a `.pt-BR.yml` copy, and the pull request template holds both languages.
 - Text on the display must use `bodyFont()` or `titleFont()`. Built-in LVGL fonts have no accented letters. If a new string needs a character missing from `src/ui/fonts/accents_*.c`, regenerate both files with the command in their header.
 - Check that both translations fit the 320 × 240 layout.

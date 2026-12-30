@@ -163,7 +163,7 @@ The board saves these choices, except the hotspot switch. Restart and restore ne
 
 ### Language
 
-Tap **EN** or **PT** at the top of the dashboard or in the options, or choose a language in the web form. On the first start, tap **Back** to reach the button. The board saves the choice and starts in English by default.
+Tap **EN** or **PT** on the **Options** page of the settings, or choose a language in the web form. The board saves the choice and starts in English by default.
 
 The simulator starts in Portuguese when it is the preferred system language and in English otherwise. `make wifi` follows the terminal's `LANG` variable.
 
