@@ -409,7 +409,6 @@ void createHome() {
         label(page, 13, 11, Text::Simulated, muted);
         button(page, 184, 4, 34, 34, LV_SYMBOL_REFRESH, nextScenario);
     }
-    button(page, liveMode ? 168 : 126, 4, 50, 34, Text::LanguageCode, changeLanguage);
     button(page, 226, 4, 84, 34, Text::Settings, openPage, pageData(Network));
     claude.create(page, 42, "Claude Code", orange);
     codex.create(page, 130, "OpenAI Codex", blue);

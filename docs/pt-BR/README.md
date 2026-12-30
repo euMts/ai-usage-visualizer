@@ -163,7 +163,7 @@ A placa salva essas escolhas, exceto o botão do hotspot. Reiniciar e restaurar 
 
 ### Idioma
 
-Toque em **EN** ou **PT** no topo do painel ou nas opções, ou escolha o idioma no formulário web. Na primeira inicialização, toque em **Back** para chegar ao botão. A placa salva a escolha e começa em inglês por padrão.
+Toque em **EN** ou **PT** na página **Opções** dos ajustes (**Options** em inglês), ou escolha o idioma no formulário web. A placa salva a escolha e começa em inglês por padrão.
 
 O simulador começa em português quando esse é o idioma preferido do sistema e em inglês nos demais casos. `make wifi` segue a variável `LANG` do terminal.
 
