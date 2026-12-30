@@ -8,9 +8,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-30
+
 ### Added
 
 - Automatic check for new versions, with a notice on the home screen that opens the update page.
+
+### Changed
+
+- The update and hotspot pages traded places in the settings.
 
 ## [0.1.0] - 2026-12-29
 
