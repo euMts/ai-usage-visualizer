@@ -155,10 +155,10 @@ The form uses HTTP with Basic authentication, so the key crosses your network in
 | Hotspot | The board's own Wi-Fi: switch, name, password, and address |
 | Screen | Brightness and time until the screen turns off, which is never by default |
 | Options | Rotate the screen, light it when any usage reaches 85%, and language |
-| Board | Version, uptime, free memory, author, repository, restart, and screen defaults |
+| Board | Version, uptime, free memory, author, repository, and restart |
 | Update | Installed and latest versions, and the button that checks and installs |
 
-The board saves these choices, except the hotspot switch. Restart, restore, and install need a second tap.
+The board saves these choices, except the hotspot switch. Restart and install need a second tap.
 
 ### Update over Wi-Fi
 

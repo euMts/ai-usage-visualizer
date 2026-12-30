@@ -155,10 +155,10 @@ O formulário usa HTTP com autenticação Basic, então a chave passa pela rede 
 | Hotspot | Wi-Fi da própria placa: botão, nome, senha e endereço |
 | Tela | Brilho e tempo para apagar a tela, que por padrão é nunca |
 | Opções | Girar a tela, acendê-la quando algum uso chegar a 85% e idioma |
-| Placa | Versão, tempo ligada, memória livre, autor, repositório, reinício e padrões da tela |
+| Placa | Versão, tempo ligada, memória livre, autor, repositório e reinício |
 | Atualizar | Versões instalada e mais recente e o botão que verifica e instala |
 
-A placa salva essas escolhas, exceto o botão do hotspot. Reiniciar, restaurar e instalar pedem um segundo toque.
+A placa salva essas escolhas, exceto o botão do hotspot. Reiniciar e instalar pedem um segundo toque.
 
 ### Atualização por Wi-Fi
 

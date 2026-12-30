@@ -65,8 +65,6 @@ enum class Language : unsigned char { English, Portuguese };
     X(Repository, "Repository", "Repositório") \
     X(RestartBoard, "Restart the board", "Reiniciar a placa") \
     X(Restart, "Restart", "Reiniciar") \
-    X(ScreenDefaults, "Screen defaults", "Padrões da tela") \
-    X(Restore, "Restore", "Restaurar") \
     X(Confirm, "Confirm", "Confirmar") \
     X(Installed, "Installed", "Instalada") \
     X(Latest, "Latest", "Mais recente") \

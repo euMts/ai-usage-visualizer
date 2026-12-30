@@ -214,7 +214,6 @@ Choice brightnessChoices[settingChoices];
 Choice timeoutChoices[settingChoices];
 Choice alertChoice, hotspotChoice;
 Confirmation restartAction{Text::Restart};
-Confirmation restoreAction{Text::Restore};
 Confirmation updateAction{Text::Check};
 
 void updateBoard() {
@@ -225,7 +224,6 @@ void updateBoard() {
     lv_label_set_text_fmt(uptime, "%lu d %02lu:%02lu", part(86400, UINT32_MAX), part(3600, 24), part(60, 60));
     lv_label_set_text_fmt(freeMemory, "%lu KB", static_cast<unsigned long>(board.freeMemory / 1024));
     restartAction.update();
-    restoreAction.update();
 }
 
 bool updateBusy() {
@@ -375,14 +373,7 @@ void toggleSetting(lv_event_t*) {
 }
 
 void touchRestart(lv_event_t*) {
-    restoreAction.armed = false;
     if (restartAction.touch()) actions.restart();
-    updateBoard();
-}
-
-void touchRestore(lv_event_t*) {
-    restartAction.armed = false;
-    if (restoreAction.touch()) applySettings({});
     updateBoard();
 }
 
@@ -512,8 +503,6 @@ void createBoard() {
     detail(page, 128, Text::Repository, "ai-usage-visualizer");
     label(page, 13, 163, Text::RestartBoard, light);
     restartAction.choice.box = button(page, 200, 154, 110, 38, "", touchRestart, nullptr, &restartAction.choice.caption);
-    label(page, 13, 206, Text::ScreenDefaults, light);
-    restoreAction.choice.box = button(page, 200, 197, 110, 38, "", touchRestore, nullptr, &restoreAction.choice.caption);
 }
 
 void createUpdate() {

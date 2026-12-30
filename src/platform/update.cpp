@@ -44,10 +44,11 @@ UpdateStep checkRelease(char (&version)[16]) {
     config.crt_bundle_attach = esp_crt_bundle_attach;
     auto client = esp_http_client_init(&config);
     if (!client) return UpdateStep::Failed;
-    const auto result = esp_http_client_perform(client);
+    // Reports an error for the redirect that it does not follow, so only the code matters.
+    esp_http_client_perform(client);
     const int code = esp_http_client_get_status_code(client);
     esp_http_client_cleanup(client);
-    if (result != ESP_OK || code != 302) return UpdateStep::Failed;
+    if (code != 302) return UpdateStep::Failed;
     if (!strcmp(redirect.location, RELEASES)) return UpdateStep::NoRelease;
     constexpr char prefix[] = RELEASES "/tag/";
     const char* tag = redirect.location + sizeof(prefix) - 1;
