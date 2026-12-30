@@ -19,7 +19,6 @@ ScreenPower& screenPower() {
 void observeState(const LiveState& state) {
     if (state.connection != Connection::Online) return;
     const auto& reading = state.reading;
-    if (reading.clock[0]) power.setClock(reading.clock, lv_tick_get());
     bool alert = false;
     for (int percent : {reading.claude.fiveHours, reading.claude.weekly,
                         reading.codex.fiveHours, reading.codex.weekly}) {

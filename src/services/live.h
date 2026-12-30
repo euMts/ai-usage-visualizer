@@ -5,7 +5,6 @@ struct Reading {
     Usage claude;
     Usage codex;
     char time[6];
-    char clock[6];  // Current local time. Empty when the API does not send it.
 };
 
 enum class Connection {

@@ -26,7 +26,7 @@ It keeps the 5-hour and weekly usage of both tools visible on a small display, a
 | Wi-Fi setup by hotspot, USB, or microSD, web settings form, API polling | Implemented. USB and the web form were checked on one board |
 | Usage API for macOS and Linux | Implemented. Used on Ubuntu 26.04. On macOS, only the automated tests run, in CI |
 | English and Brazilian Portuguese interface | Implemented |
-| Settings pages with brightness, rotation, night hours, and board details | Implemented, pending a check of the colors and touch on the board |
+| Settings pages with brightness, rotation, and board details | Implemented, pending a check of the colors and touch on the board |
 | Prebuilt firmware in GitHub Releases | Planned, after hardware validation |
 
 ## Hardware
@@ -146,7 +146,7 @@ The form uses HTTP with Basic authentication, so the key crosses your network in
 
 ### Settings
 
-**Settings** opens the first page, and the middle button goes to the next one.
+**Settings** opens the first page, and the middle button goes to the next one. The number under the title shows where you are, such as **Page 1/5**.
 
 | Page | Content |
 | --- | --- |
@@ -154,7 +154,6 @@ The form uses HTTP with Basic authentication, so the key crosses your network in
 | Hotspot | The board's own Wi-Fi: switch, name, password, and address |
 | Screen | Brightness and time until the screen turns off, which is never by default |
 | Options | Rotate the screen, light it when any usage reaches 85%, and language |
-| Night | Hours in which the brightness drops to 20% |
 | Board | Version, uptime, free memory, author, repository, restart, and screen defaults |
 
 The board saves these choices, except the hotspot switch. Restart and restore need a second tap.
@@ -181,12 +180,9 @@ Reply with HTTP 200 and up to 1 KiB of JSON. Usage values are whole percentages 
 {
   "claude": {"fiveHours": 64, "weekly": 38},
   "codex": {"fiveHours": 27, "weekly": 52},
-  "updatedAt": "14:32",
-  "clock": "14:33"
+  "updatedAt": "14:32"
 }
 ```
-
-`clock` is the current local time. It is optional and only the night hours use it.
 
 Use a direct URL without redirects, query parameters, or fragments. HTTPS needs a certificate from a public authority and access to `pool.ntp.org` to set the clock. For a local server, use the computer's network address, such as `http://192.168.1.10:8000/usage`.
 

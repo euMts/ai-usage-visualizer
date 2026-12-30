@@ -192,8 +192,7 @@ def usage(claude, codex, now):
         return None
     oldest = min(claude["time"], codex["time"])
     return {"claude": percentages(claude, now), "codex": percentages(codex, now),
-            "updatedAt": time.strftime("%H:%M", time.localtime(oldest)),
-            "clock": time.strftime("%H:%M", time.localtime(now))}
+            "updatedAt": time.strftime("%H:%M", time.localtime(oldest))}
 
 
 def create_server(address, key, codex):

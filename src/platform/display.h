@@ -12,5 +12,5 @@ lv_timer_t* setupDisplay(void (*flush)(lv_disp_drv_t*, const lv_area_t*, lv_colo
                          void (*configure)(lv_disp_drv_t*) = nullptr);
 
 ScreenPower& screenPower();
-// Tells the screen about the time of day and high usage.
+// Tells the screen about high usage.
 void observeState(const LiveState& state);

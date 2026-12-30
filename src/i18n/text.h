@@ -28,11 +28,11 @@ enum class Language : unsigned char { English, Portuguese };
     X(Unauthorized, "Invalid key", "Chave inválida") \
     X(InvalidData, "Invalid JSON", "JSON inválido") \
     X(StorageError, "Flash error", "Erro na flash") \
+    X(PageNumber, "Page %d/%d", "Página %d/%d") \
     X(NetworkPage, "Network", "Rede") \
     X(HotspotPage, "Hotspot", "Hotspot") \
     X(ScreenPage, "Screen", "Tela") \
     X(OptionsPage, "Options", "Opções") \
-    X(NightPage, "Night", "Noite") \
     X(BoardPage, "Board", "Placa") \
     X(Address, "Address", "Endereço") \
     X(User, "User", "Usuário") \
@@ -55,10 +55,6 @@ enum class Language : unsigned char { English, Portuguese };
     X(Rotate, "Rotate", "Girar") \
     X(WakeOnAlert, "Light up at high usage", "Acender em uso alto") \
     X(InterfaceLanguage, "Language", "Idioma") \
-    X(DimAtNight, "Dim at night", "Escurecer à noite") \
-    X(NightStart, "Starts at", "Começa às") \
-    X(NightEnd, "Ends at", "Termina às") \
-    X(NightHint, "The brightness drops to 20%.\nIt uses the time sent by the API.", "O brilho baixa para 20%.\nUsa a hora enviada pela API.") \
     X(Yes, "Yes", "Sim") \
     X(No, "No", "Não") \
     X(Version, "Version", "Versão") \
