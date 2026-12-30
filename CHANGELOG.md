@@ -11,6 +11,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 ### Added
 
 - Browser page for the usage API, open only on the computer that runs it.
+- Usage API for Windows, started by Task Scheduler. Not tried on a real computer yet.
 
 ## [0.3.1] - 2026-12-30
 

@@ -20,7 +20,7 @@ Ele mantém o uso de 5 horas e semanal das duas ferramentas visível em uma tela
 *Imagem gerada pelo código da interface com dados simulados. Não é a foto de uma placa.*
 
 > [!IMPORTANT]
-> A placa lê o consumo de uma API HTTP na sua rede. Use a [incluída aqui](#api-de-uso), que roda em segundo plano no macOS ou no Linux, ou crie a sua a partir do [contrato da API](#contrato-da-api).
+> A placa lê o consumo de uma API HTTP na sua rede. Use a [incluída aqui](#api-de-uso), que roda em segundo plano no macOS, no Linux ou no Windows, ou crie a sua a partir do [contrato da API](#contrato-da-api).
 
 ## Situação
 
@@ -28,7 +28,7 @@ Ele mantém o uso de 5 horas e semanal das duas ferramentas visível em uma tela
 | --- | --- |
 | Painel, cenários de demonstração e simulador para macOS e Linux | Implementado |
 | Wi-Fi por hotspot, USB ou microSD, formulário web e consulta à API | Implementado. USB e formulário web conferidos em uma placa |
-| API de uso para macOS e Linux | Implementado. Usada no Ubuntu 26.04. No macOS, só os testes automatizados rodam, na CI |
+| API de uso para macOS, Linux e Windows | Implementado. Usada no Ubuntu 26.04. No macOS, só os testes automatizados rodam, na CI. A versão para Windows ainda não foi usada em um computador real |
 | Interface em inglês e português do Brasil | Implementado |
 | Páginas de ajustes com brilho, rotação e dados da placa | Implementado. Usado em uma placa |
 | Atualização por Wi-Fi | Implementada. A verificação, uma atualização completa e a volta à versão anterior foram testadas em uma placa |
@@ -109,7 +109,7 @@ O simulador mostra **SIMULADO** e percorre três cenários locais com o botão d
 
 ## API de uso
 
-`make api` inicia um pequeno servidor, que também inicia quando você entra na sessão, com systemd no Linux e launchd no macOS. Ele precisa apenas do Python 3.9 ou posterior e do [Codex](https://developers.openai.com/codex) com a conta conectada. Os tokens das suas contas nunca são lidos.
+`make api` inicia um pequeno servidor, que também inicia quando você entra na sessão, com systemd no Linux, launchd no macOS e Agendador de Tarefas no Windows. Ele precisa apenas do Python 3.9 ou posterior e do [Codex](https://developers.openai.com/codex) com a conta conectada. Os tokens das suas contas nunca são lidos.
 
 1. Execute `make api`. O comando mostra a URL e a chave para o [formulário web da placa](#api). Execute-o de novo se mover esta pasta ou atualizar o Node.js.
 2. Faça o Claude Code enviar os limites de uso à API. Adicione o bloco `statusLine` exibido dentro das chaves externas do `~/.claude/settings.json`, ou do `settings.json` em `CLAUDE_CONFIG_DIR`, se você a definiu. O comando não mostra nada sozinho. Para manter a sua statusline atual, coloque o comando dela depois de `statusline`, como neste exemplo:
@@ -122,12 +122,30 @@ O simulador mostra **SIMULADO** e percorre três cenários locais com o botão d
    ```
 
 3. Envie uma mensagem no Claude Code. Até a primeira leitura, a API responde com HTTP 503 e a placa mostra **Offline**.
-4. Libere a porta TCP 8765 na rede local se houver um firewall ativo. Com o ufw, use a faixa da sua rede: `sudo ufw allow from 192.168.1.0/24 to any port 8765 proto tcp`. No macOS, permita o Python se o sistema perguntar.
+4. Libere a porta TCP 8765 na rede local se houver um firewall ativo. Com o ufw, use a faixa da sua rede: `sudo ufw allow from 192.168.1.0/24 to any port 8765 proto tcp`. No macOS, permita o Python se o sistema perguntar. Para o Windows, veja [abaixo](#windows).
 
 | Ferramenta | Origem | Atualização |
 | --- | --- | --- |
 | Claude Code | [Dados da statusline](https://code.claude.com/docs/en/statusline), enviados só a assinantes do Claude.ai | Enquanto você usa o Claude Code neste computador |
 | Codex | `codex app-server` | Quando a placa ou a página no navegador pede, no máximo a cada 5 minutos |
+
+### Windows
+
+Só a API de uso funciona no Windows. Ela não precisa do Make nem de `make setup`. No PowerShell, dentro da pasta do projeto, use estes comandos no lugar de `make api` e `make api-remove`:
+
+```powershell
+python tools/usage_api.py install
+python tools/usage_api.py remove
+```
+
+- O bloco `statusLine` funciona com o Git Bash e o PowerShell. Se a sua statusline atual for um script Bash, coloque `bash` antes dele: `statusline bash ~/.claude/statusline.sh`.
+- Para a placa alcançar a API, defina a sua rede como privada e execute isto no PowerShell como administrador:
+
+  ```powershell
+  New-NetFirewallRule -DisplayName "AI Usage Visualizer" -Direction Inbound -Protocol TCP -LocalPort 8765 -RemoteAddress LocalSubnet -Profile Private -Action Allow
+  ```
+
+  Se o Windows já perguntou sobre o Python e você recusou, apague também as regras de bloqueio que ele criou para o Python, porque elas têm prioridade.
 
 ### Página no navegador
 

@@ -20,7 +20,7 @@ It keeps the 5-hour and weekly usage of both tools visible on a small display, a
 *Rendered from the project's UI code with simulated data. This is not a photo of a board.*
 
 > [!IMPORTANT]
-> The board reads usage from an HTTP API on your network. Use the [included one](#usage-api), which runs in the background on macOS or Linux, or write your own from the [API contract](#api-contract).
+> The board reads usage from an HTTP API on your network. Use the [included one](#usage-api), which runs in the background on macOS, Linux, or Windows, or write your own from the [API contract](#api-contract).
 
 ## Status
 
@@ -28,7 +28,7 @@ It keeps the 5-hour and weekly usage of both tools visible on a small display, a
 | --- | --- |
 | Dashboard, demo scenarios, and simulator for macOS and Linux | Implemented |
 | Wi-Fi setup by hotspot, USB, or microSD, web settings form, API polling | Implemented. USB and the web form were checked on one board |
-| Usage API for macOS and Linux | Implemented. Used on Ubuntu 26.04. On macOS, only the automated tests run, in CI |
+| Usage API for macOS, Linux, and Windows | Implemented. Used on Ubuntu 26.04. On macOS, only the automated tests run, in CI. The Windows version has not been tried on a real computer yet |
 | English and Brazilian Portuguese interface | Implemented |
 | Settings pages with brightness, rotation, and board details | Implemented. Used on one board |
 | Updates over Wi-Fi | Implemented. The check, a complete update, and the return to the previous version were tested on one board |
@@ -109,7 +109,7 @@ The simulator shows **SIMULATED** and cycles through three local scenarios with 
 
 ## Usage API
 
-`make api` starts a small server that also starts when you log in, using systemd on Linux and launchd on macOS. It needs only Python 3.9 or later and [Codex](https://developers.openai.com/codex) signed in. It never reads your account tokens.
+`make api` starts a small server that also starts when you log in, using systemd on Linux, launchd on macOS, and Task Scheduler on Windows. It needs only Python 3.9 or later and [Codex](https://developers.openai.com/codex) signed in. It never reads your account tokens.
 
 1. Run `make api`. It prints the URL and key for the [board's web form](#api). Run it again after moving this folder or updating Node.js.
 2. Let Claude Code send its usage limits to the API. Add the `statusLine` block it printed inside the outer braces of `~/.claude/settings.json`, or to `settings.json` in `CLAUDE_CONFIG_DIR` if you set it. The command prints nothing by itself, so to keep your current status line, add its command after `statusline`, as in this example:
@@ -122,12 +122,30 @@ The simulator shows **SIMULATED** and cycles through three local scenarios with 
    ```
 
 3. Send a message in Claude Code. Until the first reading, the API answers with HTTP 503 and the board shows **Offline**.
-4. Allow TCP port 8765 on your local network if a firewall is on. With ufw, use your own network range: `sudo ufw allow from 192.168.1.0/24 to any port 8765 proto tcp`. On macOS, allow Python if the system asks.
+4. Allow TCP port 8765 on your local network if a firewall is on. With ufw, use your own network range: `sudo ufw allow from 192.168.1.0/24 to any port 8765 proto tcp`. On macOS, allow Python if the system asks. For Windows, see [below](#windows).
 
 | Tool | Source | Refresh |
 | --- | --- | --- |
 | Claude Code | [Status line data](https://code.claude.com/docs/en/statusline), sent only to Claude.ai subscribers | While you use Claude Code on this computer |
 | Codex | `codex app-server` | When the board or the browser page asks, at most every 5 minutes |
+
+### Windows
+
+Only the usage API supports Windows. It needs neither Make nor `make setup`. In PowerShell, inside the project folder, use these commands in place of `make api` and `make api-remove`:
+
+```powershell
+python tools/usage_api.py install
+python tools/usage_api.py remove
+```
+
+- The `statusLine` block works with Git Bash and PowerShell. If your current status line is a Bash script, put `bash` before it: `statusline bash ~/.claude/statusline.sh`.
+- To let the board reach the API, set your network as private and run this in PowerShell as administrator:
+
+  ```powershell
+  New-NetFirewallRule -DisplayName "AI Usage Visualizer" -Direction Inbound -Protocol TCP -LocalPort 8765 -RemoteAddress LocalSubnet -Profile Private -Action Allow
+  ```
+
+  If Windows asked about Python before and you refused, also delete the block rules it created for Python, because they take priority.
 
 ### Browser page
 
