@@ -209,6 +209,7 @@ lv_obj_t* hotspotPassword;
 lv_obj_t* uptime;
 lv_obj_t* freeMemory;
 lv_obj_t* updateNotice;
+lv_obj_t* scenarioButton;  // Only in the simulator.
 lv_obj_t* latestVersion;
 lv_obj_t* updateStatus;
 Choice brightnessChoices[settingChoices];
@@ -260,6 +261,7 @@ void showUpdate() {
     updateAction.update();
     setVisible(updateAction.choice.box, !updateBusy());
     setVisible(updateNotice, available);
+    if (scenarioButton) setVisible(scenarioButton, !available);
 }
 
 void show(Page page) {
@@ -425,18 +427,19 @@ lv_obj_t* createPage(int page) {
 void createHome() {
     auto* page = createPage(Home);
     if (liveMode) {
-        label(page, 13, 3, "AI Usage", muted);
+        label(page, 13, 3, "euMts/ai-usage-visualizer", muted);
     } else {
         label(page, 13, 3, Text::Simulated, muted);
-        button(page, 184, 4, 34, 34, LV_SYMBOL_REFRESH, nextScenario);
+        scenarioButton = button(page, 184, 4, 34, 34, LV_SYMBOL_REFRESH, nextScenario);
     }
     label(page, 13, 21, "v" APP_VERSION, faint);
     button(page, 226, 4, 84, 34, Text::Settings, openPage, pageData(Network));
-    // Only while there is a new version. It covers the scenario button of the simulator.
+    // Only while there is a new version. The touch area also covers the line above.
     lv_obj_t* caption;
-    updateNotice = button(page, 114, 4, 104, 34, Text::UpdateAvailable, openPage, pageData(Update), &caption);
-    lv_obj_set_style_bg_color(updateNotice, lv_color_hex(surface), 0);
+    updateNotice = button(page, 114, 4, 104, 36, Text::UpdateAvailable, openPage, pageData(Update), &caption);
+    lv_obj_set_style_bg_opa(updateNotice, LV_OPA_TRANSP, 0);
     lv_obj_set_style_text_color(caption, lv_color_hex(blue), 0);
+    lv_obj_align(caption, LV_ALIGN_TOP_RIGHT, 0, 17);
     claude.create(page, 42, "Claude Code", orange);
     codex.create(page, 130, "OpenAI Codex", blue);
     timestamp = label(page, 13, 216, "", muted);

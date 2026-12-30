@@ -10,7 +10,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ### Added
 
-- Firmware version on the home screen.
+- Repository name and firmware version on the home screen.
 
 ## [0.2.0] - 2026-12-30
 
