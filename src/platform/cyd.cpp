@@ -1,5 +1,6 @@
 #include "platform/display.h"
 #include "platform/network.h"
+#include "platform/update.h"
 #include "ui/dashboard.h"
 #include "version.h"
 #include <Arduino.h>
@@ -111,7 +112,7 @@ void setup() {
 
     setupDisplay(flush, readTouch);
     screenPower().configure(settings, lv_tick_get());
-    createDashboard(true, settings, {saveSettings, requestHotspot, restart, boardStatus});
+    createDashboard(true, settings, {saveSettings, requestHotspot, requestUpdate, restart, boardStatus});
 }
 
 void loop() {
@@ -126,6 +127,7 @@ void loop() {
     }
     screenPower().tick(lv_tick_get());
     updateBacklight();
+    confirmUpdate();
     lv_timer_handler();
     delay(8);
 }

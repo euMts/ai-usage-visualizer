@@ -106,7 +106,7 @@ int main(int argc, char** argv) {
     SDL_SetWindowMinimumSize(window, width, height);
     inputTimer = setupDisplay(flush, readMouse, configureRetina);
     screenPower().configure({}, lv_tick_get());
-    createDashboard(false, screenPower().current(), {saveSettings, nullptr, restart, boardStatus});
+    createDashboard(false, screenPower().current(), {saveSettings, nullptr, nullptr, restart, boardStatus});
     SDL_ShowWindow(window);
     Uint32 last = SDL_GetTicks();
     bool running = true;

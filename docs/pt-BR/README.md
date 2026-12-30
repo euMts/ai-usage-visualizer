@@ -27,6 +27,7 @@ Ele mantém o uso de 5 horas e semanal das duas ferramentas visível em uma tela
 | API de uso para macOS e Linux | Implementado. Usada no Ubuntu 26.04. No macOS, só os testes automatizados rodam, na CI |
 | Interface em inglês e português do Brasil | Implementado |
 | Páginas de ajustes com brilho, rotação e dados da placa | Implementado, com conferência das cores e do touch na placa pendente |
+| Atualização por Wi-Fi | Implementada, ainda não testada em uma placa. Depende de uma release publicada |
 | Firmware compilado no GitHub Releases | Planejado, após a validação do hardware |
 
 ## Hardware
@@ -154,9 +155,18 @@ O formulário usa HTTP com autenticação Basic, então a chave passa pela rede 
 | Hotspot | Wi-Fi da própria placa: botão, nome, senha e endereço |
 | Tela | Brilho e tempo para apagar a tela, que por padrão é nunca |
 | Opções | Girar a tela, acendê-la quando algum uso chegar a 85% e idioma |
-| Placa | Versão, tempo ligada, memória livre, autor, repositório, reinício e padrões da tela |
+| Placa | Versão, tempo ligada, memória livre, autor, repositório e reinício |
+| Atualizar | Versões instalada e mais recente e o botão que verifica e instala |
 
-A placa salva essas escolhas, exceto o botão do hotspot. Reiniciar e restaurar pedem um segundo toque.
+A placa salva essas escolhas, exceto o botão do hotspot. Reiniciar e instalar pedem um segundo toque.
+
+### Atualização por Wi-Fi
+
+Na página **Atualizar**, toque em **Verificar**. Se houver uma [release](https://github.com/euMts/ai-usage-visualizer/releases) mais nova, toque em **Instalar** e depois em **Confirmar**. A placa nunca se atualiza sozinha.
+
+O download vai para uma área reserva da flash, então uma falha mantém a versão atual. Depois de reiniciar, deixe a placa ligada por 30 segundos: se a versão nova travar ou ficar sem energia antes disso, a placa volta à anterior.
+
+Uma placa gravada antes desse recurso precisa de um `make upload` por USB, porque a atualização usa uma nova divisão da flash.
 
 ### Idioma
 

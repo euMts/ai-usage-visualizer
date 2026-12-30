@@ -54,5 +54,5 @@ As versões seguem o [Versionamento Semântico](https://semver.org/lang/pt-BR/).
 1. Define `APP_VERSION` em `include/version.h`. A placa mostra a versão no monitor serial ao iniciar.
 2. Move as entradas não lançadas para a nova versão nos dois changelogs e atualiza a tabela de hardware nos dois READMEs.
 3. Testa o firmware em cada placa indicada como compatível.
-4. Cria uma tag `vX.Y.Z` e uma GitHub Release. O firmware anexado identifica a placa e a versão e segue os [avisos de terceiros](../../THIRD_PARTY_NOTICES.md).
+4. Envia uma tag `vX.Y.Z`. A CI compila o firmware e cria um rascunho de GitHub Release com ele e as licenças exigidas pelos [avisos de terceiros](../../THIRD_PARTY_NOTICES.md). As placas só oferecem a atualização depois que o mantenedor publica o rascunho como a release mais recente.
 5. Define `APP_VERSION` como a próxima versão com o sufixo `-dev`.

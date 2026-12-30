@@ -1,5 +1,6 @@
 #include "network.h"
 #include "i18n/text.h"
+#include "update.h"
 #include "version.h"
 #include <Arduino.h>
 #include <Preferences.h>
@@ -31,6 +32,8 @@ LiveState state{};
 WifiSettings wifi{};
 ApiSettings api{};
 std::atomic<bool> hotspotWanted{false};
+enum class UpdateRequest { None, Check, Install };
+std::atomic<UpdateRequest> updateRequest{UpdateRequest::None};
 char csrf[33];
 uint32_t lastPoll;
 bool pollNow = true;
@@ -290,6 +293,33 @@ void updateHotspot() {
     publish(state.connection);
 }
 
+void publishUpdate(UpdateStep step, int percent = 0) {
+    state.update.step = step;
+    state.update.percent = percent;
+    publish(state.connection);
+}
+
+void handleUpdate() {
+    const auto request = updateRequest.exchange(UpdateRequest::None);
+    if (request == UpdateRequest::None) return;
+    if (WiFi.status() != WL_CONNECTED) {
+        publishUpdate(UpdateStep::Failed);
+    } else if (request == UpdateRequest::Check) {
+        publishUpdate(UpdateStep::Checking);
+        publishUpdate(checkRelease(state.update.version));
+    } else if (state.update.step == UpdateStep::Available) {
+        publishUpdate(UpdateStep::Downloading);
+        if (installRelease(state.update.version, [](int percent) {
+                publishUpdate(UpdateStep::Downloading, percent);
+            })) {
+            publishUpdate(UpdateStep::Restarting);
+            delay(1500);
+            ESP.restart();
+        }
+        publishUpdate(UpdateStep::Failed);
+    }
+}
+
 void networkTask(void*) {
     storage.getBytes("api", &api, sizeof(api));
     if (storage.getBytes("wifi", &wifi, sizeof(wifi)) != sizeof(wifi)) wifi = {};
@@ -319,6 +349,7 @@ void networkTask(void*) {
             storage.putUChar("lang", static_cast<uint8_t>(savedLanguage));
         }
         updateHotspot();
+        handleUpdate();
         portal.handleClient();
         if (wifi.ssid[0] && WiFi.status() == WL_CONNECTED) {
             if (!state.address[0]) {
@@ -377,6 +408,10 @@ void startNetwork() {
 
 void requestHotspot(bool on) {
     hotspotWanted = on;
+}
+
+void requestUpdate(bool install) {
+    updateRequest = install ? UpdateRequest::Install : UpdateRequest::Check;
 }
 
 bool readState(LiveState& result) {

@@ -34,6 +34,7 @@ enum class Language : unsigned char { English, Portuguese };
     X(ScreenPage, "Screen", "Tela") \
     X(OptionsPage, "Options", "Opções") \
     X(BoardPage, "Board", "Placa") \
+    X(UpdatePage, "Update", "Atualizar") \
     X(Address, "Address", "Endereço") \
     X(User, "User", "Usuário") \
     X(Password, "Password", "Senha") \
@@ -64,9 +65,20 @@ enum class Language : unsigned char { English, Portuguese };
     X(Repository, "Repository", "Repositório") \
     X(RestartBoard, "Restart the board", "Reiniciar a placa") \
     X(Restart, "Restart", "Reiniciar") \
-    X(ScreenDefaults, "Screen defaults", "Padrões da tela") \
-    X(Restore, "Restore", "Restaurar") \
     X(Confirm, "Confirm", "Confirmar") \
+    X(Installed, "Installed", "Instalada") \
+    X(Latest, "Latest", "Mais recente") \
+    X(Check, "Check", "Verificar") \
+    X(Install, "Install", "Instalar") \
+    X(UpdateIdle, "Not checked", "Não verificado") \
+    X(UpdateChecking, "Checking", "Verificando") \
+    X(UpdateNoRelease, "No version published", "Nenhuma publicada") \
+    X(UpdateCurrent, "Up to date", "Em dia") \
+    X(UpdateAvailable, "New version", "Nova versão") \
+    X(UpdateDownloading, "Downloading %d%%", "Baixando %d%%") \
+    X(UpdateRestarting, "Restarting", "Reiniciando") \
+    X(UpdateFailed, "Failed, try again", "Falhou, tente de novo") \
+    X(UpdateHint, "Keep the board powered while\nit downloads and restarts.", "Mantenha a placa ligada até ela\nbaixar a versão e reiniciar.") \
     X(InvalidWifiFile, "Invalid wifi.txt", "wifi.txt inválido") \
     X(FormTitle, "Settings", "Configurar") \
     X(FormIntro, "The dashboard polls the API every 60 seconds.", "O painel consulta a API a cada 60 segundos.") \
