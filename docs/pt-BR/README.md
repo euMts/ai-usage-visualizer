@@ -133,6 +133,10 @@ O simulador mostra **SIMULADO** e percorre três cenários locais com o botão d
 
 Com a API rodando, abra `http://localhost:8765` no mesmo computador. A página mostra o uso das duas ferramentas, quando cada janela reinicia e o horário de cada leitura, em português ou inglês. Ela se atualiza a cada 30 segundos enquanto a aba está visível.
 
+![Página no navegador com o uso do Claude Code e do OpenAI Codex](../images/browser-pt-BR.png)
+
+*A página no navegador, com valores de exemplo.*
+
 Ela não pede a chave porque só abre no computador que roda a API. Outros aparelhos da rede recebem HTTP 401.
 
 ### Leituras

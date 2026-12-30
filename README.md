@@ -133,6 +133,10 @@ The simulator shows **SIMULATED** and cycles through three local scenarios with 
 
 While the API runs, open `http://localhost:8765` on the same computer. The page shows the usage of both tools, when each window resets, and the time of each reading, in English or Portuguese. It refreshes every 30 seconds while the tab is visible.
 
+![Browser page with the usage of Claude Code and OpenAI Codex](docs/images/browser-en.png)
+
+*The browser page, with sample values.*
+
 It needs no key because it opens only on the computer that runs the API. Other devices on the network get HTTP 401.
 
 ### Readings
