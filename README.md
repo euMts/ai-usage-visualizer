@@ -27,7 +27,7 @@ It keeps the 5-hour and weekly usage of both tools visible on a small display, a
 | Usage API for macOS and Linux | Implemented. Used on Ubuntu 26.04. On macOS, only the automated tests run, in CI |
 | English and Brazilian Portuguese interface | Implemented |
 | Settings pages with brightness, rotation, and board details | Implemented, pending a check of the colors and touch on the board |
-| Updates over Wi-Fi | Implemented. The check for a new version works on one board. A complete update is not tested yet |
+| Updates over Wi-Fi | Implemented. The check, a complete update, and the return to the previous version were tested on one board |
 | Prebuilt firmware in GitHub Releases | From version 0.1.0, for the board below |
 
 ## Hardware
@@ -152,17 +152,19 @@ The form uses HTTP with Basic authentication, so the key crosses your network in
 | Page | Content |
 | --- | --- |
 | Network | Address, user, and password of the web form, API key state, and connection status |
-| Hotspot | The board's own Wi-Fi: switch, name, password, and address |
+| Update | Installed and latest versions, and the button that checks and installs |
 | Screen | Brightness and time until the screen turns off, which is never by default |
 | Options | Rotate the screen, light it when any usage reaches 85%, and language |
 | Board | Version, uptime, free memory, author, repository, and restart |
-| Update | Installed and latest versions, and the button that checks and installs |
+| Hotspot | The board's own Wi-Fi: switch, name, password, and address |
 
 The board saves these choices, except the hotspot switch. Restart and install need a second tap.
 
 ### Update over Wi-Fi
 
 On the **Update** page, tap **Check**. If there is a newer [release](https://github.com/euMts/ai-usage-visualizer/releases), tap **Install** and then **Confirm**. The board never updates by itself.
+
+It looks for a new version one minute after starting and every 12 hours, or an hour after a failure. When there is one, the home screen shows **New version** beside **Settings**, which opens this page. The check only requests the public page of the latest release and sends no usage data.
 
 The download goes to a spare area of the flash, so a failure keeps the current version. After restarting, leave the board on for 30 seconds: if the new version crashes or loses power before that, the board goes back to the previous one.
 

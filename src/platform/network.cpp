@@ -34,6 +34,9 @@ ApiSettings api{};
 std::atomic<bool> hotspotWanted{false};
 enum class UpdateRequest { None, Check, Install };
 std::atomic<UpdateRequest> updateRequest{UpdateRequest::None};
+constexpr uint32_t hourMs = 3600000;
+uint32_t lastCheck = 0;
+uint32_t checkWait = 60000;  // The first automatic check waits for the dashboard to load.
 char csrf[33];
 uint32_t lastPoll;
 bool pollNow = true;
@@ -299,6 +302,23 @@ void publishUpdate(UpdateStep step, int percent = 0) {
     publish(state.connection);
 }
 
+UpdateStep findRelease(char (&version)[16]) {
+    const auto step = checkRelease(version);
+    lastCheck = millis();
+    checkWait = step == UpdateStep::Failed ? hourMs : 12 * hourMs;
+    return step;
+}
+
+// Looks for a new version without the user asking. A failure is not worth showing.
+void checkAutomatically() {
+    if (millis() - lastCheck < checkWait) return;
+    char version[sizeof(state.update.version)];
+    const auto step = findRelease(version);
+    if (step == UpdateStep::Failed) return;
+    strcpy(state.update.version, version);
+    publishUpdate(step);
+}
+
 void handleUpdate() {
     const auto request = updateRequest.exchange(UpdateRequest::None);
     if (request == UpdateRequest::None) return;
@@ -306,7 +326,7 @@ void handleUpdate() {
         publishUpdate(UpdateStep::Failed);
     } else if (request == UpdateRequest::Check) {
         publishUpdate(UpdateStep::Checking);
-        publishUpdate(checkRelease(state.update.version));
+        publishUpdate(findRelease(state.update.version));
     } else if (state.update.step == UpdateStep::Available) {
         publishUpdate(UpdateStep::Downloading);
         if (installRelease(state.update.version, [](int percent) {
@@ -365,6 +385,7 @@ void networkTask(void*) {
                 publish(fetch());
                 lastPoll = millis();
             }
+            checkAutomatically();
         } else if (wifi.ssid[0]) {
             if (state.address[0]) {
                 state.address[0] = 0;

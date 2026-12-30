@@ -8,6 +8,10 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ## [Não lançado]
 
+### Adicionado
+
+- Verificação automática de versões novas, com um aviso na tela inicial que abre a página de atualização.
+
 ## [0.1.0] - 2026-12-29
 
 ### Adicionado
