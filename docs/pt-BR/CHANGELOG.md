@@ -8,6 +8,10 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ## [Não lançado]
 
+### Adicionado
+
+- Versão do firmware na tela inicial.
+
 ## [0.2.0] - 2026-12-30
 
 ### Adicionado

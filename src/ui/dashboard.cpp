@@ -425,11 +425,12 @@ lv_obj_t* createPage(int page) {
 void createHome() {
     auto* page = createPage(Home);
     if (liveMode) {
-        label(page, 13, 11, "AI Usage", muted);
+        label(page, 13, 3, "AI Usage", muted);
     } else {
-        label(page, 13, 11, Text::Simulated, muted);
+        label(page, 13, 3, Text::Simulated, muted);
         button(page, 184, 4, 34, 34, LV_SYMBOL_REFRESH, nextScenario);
     }
+    label(page, 13, 21, "v" APP_VERSION, faint);
     button(page, 226, 4, 84, 34, Text::Settings, openPage, pageData(Network));
     // Only while there is a new version. It covers the scenario button of the simulator.
     lv_obj_t* caption;
