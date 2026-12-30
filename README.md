@@ -27,8 +27,8 @@ It keeps the 5-hour and weekly usage of both tools visible on a small display, a
 | Usage API for macOS and Linux | Implemented. Used on Ubuntu 26.04. On macOS, only the automated tests run, in CI |
 | English and Brazilian Portuguese interface | Implemented |
 | Settings pages with brightness, rotation, and board details | Implemented, pending a check of the colors and touch on the board |
-| Updates over Wi-Fi | Implemented, not yet tested on a board. Needs a published release |
-| Prebuilt firmware in GitHub Releases | Planned, after hardware validation |
+| Updates over Wi-Fi | Implemented. The check for a new version works on one board. A complete update is not tested yet |
+| Prebuilt firmware in GitHub Releases | From version 0.1.0, for the board below |
 
 ## Hardware
 

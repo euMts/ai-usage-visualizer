@@ -8,7 +8,7 @@ Use the [private report form](https://github.com/euMts/ai-usage-visualizer/secur
 
 Include the affected commit or version, the impact, and the minimum steps to reproduce it. Remove credentials and personal data. Please allow time for a fix before publishing details.
 
-Until the first release, only the latest commit on `main` receives security fixes.
+Only the latest release and the latest commit on `main` receive security fixes.
 
 ## Known limits
 
