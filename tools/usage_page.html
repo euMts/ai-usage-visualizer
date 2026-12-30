@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>AI Usage</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='4' fill='%23181c20'/%3E%3Crect x='3' y='4' width='10' height='3' rx='1.5' fill='%23ff8820'/%3E%3Crect x='3' y='9' width='6' height='3' rx='1.5' fill='%2330b0ff'/%3E%3C/svg%3E">
+<style>
+/* Same colors as the display, in src/ui/dashboard.cpp. */
+:root { --surface: #181c20; --control: #303840; --light: #fff; --muted: #c8ccd0; --faint: #90989f;
+  --unused: #30b0ff; --good: #00e060; --warning: #ffc800; --critical: #ff8820; --exhausted: #ff5040; }
+* { box-sizing: border-box; margin: 0; }
+body { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; background: #000; color: var(--light);
+  font: 16px/1.4 system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+main { width: 100%; max-width: 760px; }
+header { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 20px; }
+h1 { font-size: 22px; font-weight: 600; }
+button { min-width: 44px; padding: 8px 12px; border: 0; border-radius: 8px; background: var(--control);
+  color: var(--light); font: inherit; font-size: 14px; cursor: pointer; }
+button[aria-pressed=true] { background: var(--unused); color: #000; }
+button:focus-visible { outline: 2px solid var(--light); outline-offset: 2px; }
+.card { padding: 24px; margin-bottom: 16px; border-radius: 16px; background: var(--surface); }
+.top { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-bottom: 20px; }
+h2 { flex: 1; font-size: 19px; font-weight: 600; white-space: nowrap; }
+h2::before { content: ""; display: inline-block; width: 11px; height: 11px; margin-right: 11px; border-radius: 50%;
+  background: var(--accent); }
+.time, .reset { color: var(--faint); font-size: 14px; }
+.windows { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 28px 40px; }
+.line { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.name { color: var(--muted); }
+.value { font-size: 44px; font-weight: 600; line-height: 1.1; letter-spacing: -.02em; }
+.bar { height: 10px; margin: 10px 0; border-radius: 5px; background: var(--control); overflow: hidden; }
+.fill { width: 0; height: 100%; border-radius: 5px; background: var(--level); transition: width .5s; }
+.level { color: var(--level); font-size: 14px; }
+#status { color: var(--faint); font-size: 14px; }
+#status.offline { color: var(--exhausted); }
+@media (prefers-reduced-motion: reduce) { .fill { transition: none; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1 data-text="page_title"></h1>
+    <div role="group" aria-label="Language / Idioma">
+      <button data-language="0" lang="en" aria-label="English">EN</button>
+      <button data-language="1" lang="pt-BR" aria-label="Português">PT</button>
+    </div>
+  </header>
+  <div id="cards"></div>
+  <p id="status" role="status"></p>
+</main>
+<template id="card">
+  <section class="card">
+    <div class="top"><h2></h2><span class="time"></span></div>
+    <div class="windows"></div>
+  </section>
+</template>
+<template id="window">
+  <div>
+    <div class="line"><span class="name"></span><span class="value"></span></div>
+    <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><div class="fill"></div></div>
+    <div class="line"><span class="level"></span><span class="reset"></span></div>
+  </div>
+</template>
+<script>
+const TEXTS = /*TEXTS*/{};
+const TOOLS = [["claude", "Claude Code", "#ff8820"], ["codex", "OpenAI Codex", "#30b0ff"]];
+const WINDOWS = [["fiveHours", "page_five_hours"], ["weekly", "page_week"]];
+const LANGUAGES = ["en", "pt-BR"];
+const $ = (selector, parent = document) => parent.querySelector(selector);
+
+let saved = null;
+try { saved = localStorage.getItem("language"); } catch {}
+let language = saved === null ? Number(navigator.language.startsWith("pt")) : Number(saved === "1");
+let data = null;
+let offline = false;
+
+const tr = (key, values = {}) => TEXTS[key][language].replace(/\{(\w+)\}/g, (_, name) => values[name]);
+
+function level(used) {
+  return used >= 100 ? "exhausted" : used >= 85 ? "critical" : used >= 60 ? "warning" : used ? "good" : "unused";
+}
+
+function date(seconds) {
+  const value = new Date(seconds * 1000);
+  const time = { hour: "2-digit", minute: "2-digit" };
+  const today = value.toDateString() === new Date().toDateString();
+  return value.toLocaleString(LANGUAGES[language], today ? time : { day: "numeric", month: "short", ...time });
+}
+
+function remaining(seconds) {
+  const minutes = Math.max(1, Math.ceil(seconds / 60));
+  const days = Math.floor(minutes / 1440), hours = Math.floor(minutes / 60) % 24;
+  return days ? `${days} d ${hours} h` : hours ? `${hours} h ${minutes % 60} min` : `${minutes} min`;
+}
+
+function drawWindow(box, title, item) {
+  const now = Date.now() / 1000;
+  const expired = item && item.resetsAt && item.resetsAt <= now;
+  const used = item && !expired ? item.used : 0;
+  const bar = $(".bar", box);
+  box.style.setProperty("--level", item ? `var(--${level(used)})` : "var(--faint)");
+  $(".name", box).textContent = title;
+  $(".value", box).textContent = item ? `${used}%` : "--";
+  $(".level", box).textContent = tr(item ? `page_${level(used)}` : "page_missing");
+  bar.setAttribute("aria-label", title);
+  item ? bar.setAttribute("aria-valuenow", used) : bar.removeAttribute("aria-valuenow");
+  $(".fill", box).style.width = `${used}%`;
+  const reset = $(".reset", box);
+  const known = item && item.resetsAt && !expired;
+  reset.textContent = known ? tr("page_resets", { time: remaining(item.resetsAt - now) }) : "";
+  reset.title = known ? date(item.resetsAt) : "";
+}
+
+function draw() {
+  document.documentElement.lang = LANGUAGES[language];
+  for (const item of document.querySelectorAll("[data-text]")) item.textContent = tr(item.dataset.text);
+  for (const item of document.querySelectorAll("[data-language]"))
+    item.setAttribute("aria-pressed", Number(item.dataset.language) === language);
+  TOOLS.forEach(([tool], index) => {
+    const card = $("#cards").children[index];
+    const reading = data && data[tool];
+    $(".time", card).textContent = reading ? tr("page_updated", { time: date(reading.time) })
+      : data ? tr("page_waiting") : "";
+    WINDOWS.forEach(([name, title], position) =>
+      drawWindow($(".windows", card).children[position], tr(title), reading && reading.windows[name]));
+  });
+  $("#status").textContent = offline ? tr("page_offline") : "";
+  $("#status").className = offline ? "offline" : "";
+}
+
+async function load() {
+  try {
+    const response = await fetch("/details", { cache: "no-store", signal: AbortSignal.timeout(5000) });
+    if (!response.ok) throw new Error(response.status);
+    data = await response.json();
+    offline = false;
+  } catch {
+    offline = true;
+  }
+  draw();
+}
+
+for (const [, name, accent] of TOOLS) {
+  const card = $("#card").content.cloneNode(true);
+  $("h2", card).textContent = name;
+  $(".card", card).style.setProperty("--accent", accent);
+  for (const _ of WINDOWS) $(".windows", card).append($("#window").content.cloneNode(true));
+  $("#cards").append(card);
+}
+for (const button of document.querySelectorAll("[data-language]")) {
+  button.onclick = () => {
+    language = Number(button.dataset.language);
+    try { localStorage.setItem("language", language); } catch {}
+    draw();
+  };
+}
+draw();
+load();
+// A hidden tab asks for nothing and catches up when it is shown again.
+setInterval(() => document.hidden || load(), 30000);
+document.addEventListener("visibilitychange", () => document.hidden || load());
+</script>
+</body>
+</html>

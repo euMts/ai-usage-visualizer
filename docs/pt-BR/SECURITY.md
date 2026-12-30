@@ -16,6 +16,7 @@ Somente a release mais recente e o commit mais recente de `main` recebem correç
 - A senha do Wi-Fi, a URL e a chave da API ficam na flash da placa sem criptografia. Quem tiver acesso físico poderá lê-las.
 - A placa aceita URLs de API em HTTP simples. Prefira HTTPS, principalmente fora da rede local.
 - A API de uso escuta em todas as interfaces de rede por HTTP simples e exige a chave. A chave fica em `~/.local/share/ai-usage-visualizer`, com leitura só pelo seu usuário. Para trocá-la, execute `make api-remove` e `make api`.
+- A página da API de uso no navegador não pede a chave, mas só responde ao computador que a roda. Outros usuários desse computador podem ver os percentuais de uso.
 - O hotspot usa WPA2 com a senha exibida na tela. Quem puder ver a tela poderá entrar nele e abrir o formulário web.
 - As atualizações vêm do GitHub Releases deste repositório por HTTPS. A placa confere o certificado do servidor e a integridade do arquivo, mas o firmware não é assinado: quem puder publicar uma release aqui pode mudar o que as placas instalam.
 - `.env` e `wifi.txt` contêm a senha do Wi-Fi em texto claro. Mantenha o `.env` só no seu computador e apague o `wifi.txt` do cartão após a configuração.
