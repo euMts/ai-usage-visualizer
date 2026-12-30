@@ -8,9 +8,15 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ## [Não lançado]
 
+## [0.2.0] - 2026-12-30
+
 ### Adicionado
 
 - Verificação automática de versões novas, com um aviso na tela inicial que abre a página de atualização.
+
+### Alterado
+
+- As páginas de atualização e de hotspot trocaram de lugar nos ajustes.
 
 ## [0.1.0] - 2026-12-29
 
