@@ -26,7 +26,7 @@ It keeps the 5-hour and weekly usage of both tools visible on a small display, a
 | Wi-Fi setup by hotspot, USB, or microSD, web settings form, API polling | Implemented. USB and the web form were checked on one board |
 | Usage API for macOS and Linux | Implemented. Used on Ubuntu 26.04. On macOS, only the automated tests run, in CI |
 | English and Brazilian Portuguese interface | Implemented |
-| Settings pages with brightness, rotation, and board details | Implemented, pending a check of the colors and touch on the board |
+| Settings pages with brightness, rotation, and board details | Implemented. Used on one board |
 | Updates over Wi-Fi | Implemented. The check, a complete update, and the return to the previous version were tested on one board |
 | Prebuilt firmware in GitHub Releases | From version 0.1.0, for the board below |
 
@@ -34,9 +34,9 @@ It keeps the 5-hour and weekly usage of both tools visible on a small display, a
 
 | Board | Display and touch | State |
 | --- | --- | --- |
-| ESP32-2432S028R (Cheap Yellow Display) | ILI9341 320 × 240, XPT2046 | Firmware starts and connects to Wi-Fi. Checks of the colors and touch are pending. |
+| ESP32-2432S028R (Cheap Yellow Display) | ILI9341 320 × 240, XPT2046 | Firmware starts and connects to Wi-Fi. Colors checked on one board. A check of the four touch corners is pending. |
 
-Boards sold under this name come in different revisions. Check yours before flashing. For another revision, adjust the display controller and pins in `platformio.ini`. `src/platform/cyd.cpp` sets the orientation, color inversion, and gamma for a natively landscape panel. If the image is upside down, use **Rotate** in the settings.
+Boards sold under this name come in different revisions. Check yours before flashing. For another revision, adjust the display controller and pins in `platformio.ini`. `src/platform/cyd.cpp` sets the orientation, color order, inversion, and gamma for a natively landscape panel. If the image is upside down, use **Rotate** in the settings.
 
 | Device | GPIO pins |
 | --- | --- |

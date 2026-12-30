@@ -8,6 +8,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.3.1] - 2026-12-30
+
+### Fixed
+
+- Inverted colors on the ESP32-2432S028R display.
+
 ## [0.3.0] - 2026-12-30
 
 ### Added
