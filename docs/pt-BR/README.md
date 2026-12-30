@@ -27,7 +27,7 @@ Ele mantém o uso de 5 horas e semanal das duas ferramentas visível em uma tela
 | API de uso para macOS e Linux | Implementado. Usada no Ubuntu 26.04. No macOS, só os testes automatizados rodam, na CI |
 | Interface em inglês e português do Brasil | Implementado |
 | Páginas de ajustes com brilho, rotação e dados da placa | Implementado, com conferência das cores e do touch na placa pendente |
-| Atualização por Wi-Fi | Implementada. A verificação de versão funciona em uma placa. Falta testar uma atualização completa |
+| Atualização por Wi-Fi | Implementada. A verificação, uma atualização completa e a volta à versão anterior foram testadas em uma placa |
 | Firmware compilado no GitHub Releases | A partir da versão 0.1.0, para a placa abaixo |
 
 ## Hardware
@@ -152,17 +152,19 @@ O formulário usa HTTP com autenticação Basic, então a chave passa pela rede 
 | Página | Conteúdo |
 | --- | --- |
 | Rede | Endereço, usuário e senha do formulário web, situação da chave da API e estado da conexão |
-| Hotspot | Wi-Fi da própria placa: botão, nome, senha e endereço |
+| Atualizar | Versões instalada e mais recente e o botão que verifica e instala |
 | Tela | Brilho e tempo para apagar a tela, que por padrão é nunca |
 | Opções | Girar a tela, acendê-la quando algum uso chegar a 85% e idioma |
 | Placa | Versão, tempo ligada, memória livre, autor, repositório e reinício |
-| Atualizar | Versões instalada e mais recente e o botão que verifica e instala |
+| Hotspot | Wi-Fi da própria placa: botão, nome, senha e endereço |
 
 A placa salva essas escolhas, exceto o botão do hotspot. Reiniciar e instalar pedem um segundo toque.
 
 ### Atualização por Wi-Fi
 
 Na página **Atualizar**, toque em **Verificar**. Se houver uma [release](https://github.com/euMts/ai-usage-visualizer/releases) mais nova, toque em **Instalar** e depois em **Confirmar**. A placa nunca se atualiza sozinha.
+
+Ela procura uma versão nova um minuto depois de ligar e a cada 12 horas, ou uma hora após uma falha. Quando há uma, a tela inicial mostra **Nova versão** ao lado de **Ajustes**, que abre essa página. A verificação só acessa a página pública da release mais recente e não envia dados de uso.
 
 O download vai para uma área reserva da flash, então uma falha mantém a versão atual. Depois de reiniciar, deixe a placa ligada por 30 segundos: se a versão nova travar ou ficar sem energia antes disso, a placa volta à anterior.
 

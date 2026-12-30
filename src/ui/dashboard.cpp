@@ -145,10 +145,10 @@ struct Card {
     }
 };
 
-enum Page { Home, Network, Hotspot, Screen, Options, Board, Update, pageCount };
-constexpr Text pageTitles[pageCount] = {Text::Settings, Text::NetworkPage, Text::HotspotPage,
+enum Page { Home, Network, Update, Screen, Options, Board, Hotspot, pageCount };
+constexpr Text pageTitles[pageCount] = {Text::Settings, Text::NetworkPage, Text::UpdatePage,
                                         Text::ScreenPage, Text::OptionsPage, Text::BoardPage,
-                                        Text::UpdatePage};
+                                        Text::HotspotPage};
 
 struct Choice {
     lv_obj_t* box;
@@ -208,6 +208,7 @@ lv_obj_t* hotspotName;
 lv_obj_t* hotspotPassword;
 lv_obj_t* uptime;
 lv_obj_t* freeMemory;
+lv_obj_t* updateNotice;
 lv_obj_t* latestVersion;
 lv_obj_t* updateStatus;
 Choice brightnessChoices[settingChoices];
@@ -224,6 +225,14 @@ void updateBoard() {
     lv_label_set_text_fmt(uptime, "%lu d %02lu:%02lu", part(86400, UINT32_MAX), part(3600, 24), part(60, 60));
     lv_label_set_text_fmt(freeMemory, "%lu KB", static_cast<unsigned long>(board.freeMemory / 1024));
     restartAction.update();
+}
+
+void setVisible(lv_obj_t* item, bool visible) {
+    if (visible) {
+        lv_obj_clear_flag(item, LV_OBJ_FLAG_HIDDEN);
+    } else {
+        lv_obj_add_flag(item, LV_OBJ_FLAG_HIDDEN);
+    }
 }
 
 bool updateBusy() {
@@ -249,22 +258,13 @@ void showUpdate() {
     updateAction.name = available ? Text::Install : Text::Check;
     if (!available) updateAction.armed = false;
     updateAction.update();
-    if (updateBusy()) {
-        lv_obj_add_flag(updateAction.choice.box, LV_OBJ_FLAG_HIDDEN);
-    } else {
-        lv_obj_clear_flag(updateAction.choice.box, LV_OBJ_FLAG_HIDDEN);
-    }
+    setVisible(updateAction.choice.box, !updateBusy());
+    setVisible(updateNotice, available);
 }
 
 void show(Page page) {
     currentPage = page;
-    for (int i = 0; i < pageCount; ++i) {
-        if (i == page) {
-            lv_obj_clear_flag(pages[i], LV_OBJ_FLAG_HIDDEN);
-        } else {
-            lv_obj_add_flag(pages[i], LV_OBJ_FLAG_HIDDEN);
-        }
-    }
+    for (int i = 0; i < pageCount; ++i) setVisible(pages[i], i == page);
     updateBoard();
     showUpdate();
 }
@@ -431,6 +431,11 @@ void createHome() {
         button(page, 184, 4, 34, 34, LV_SYMBOL_REFRESH, nextScenario);
     }
     button(page, 226, 4, 84, 34, Text::Settings, openPage, pageData(Network));
+    // Only while there is a new version. It covers the scenario button of the simulator.
+    lv_obj_t* caption;
+    updateNotice = button(page, 114, 4, 104, 34, Text::UpdateAvailable, openPage, pageData(Update), &caption);
+    lv_obj_set_style_bg_color(updateNotice, lv_color_hex(surface), 0);
+    lv_obj_set_style_text_color(caption, lv_color_hex(blue), 0);
     claude.create(page, 42, "Claude Code", orange);
     codex.create(page, 130, "OpenAI Codex", blue);
     timestamp = label(page, 13, 216, "", muted);
