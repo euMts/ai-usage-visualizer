@@ -27,8 +27,8 @@ Ele mantém o uso de 5 horas e semanal das duas ferramentas visível em uma tela
 | API de uso para macOS e Linux | Implementado. Usada no Ubuntu 26.04. No macOS, só os testes automatizados rodam, na CI |
 | Interface em inglês e português do Brasil | Implementado |
 | Páginas de ajustes com brilho, rotação e dados da placa | Implementado, com conferência das cores e do touch na placa pendente |
-| Atualização por Wi-Fi | Implementada, ainda não testada em uma placa. Depende de uma release publicada |
-| Firmware compilado no GitHub Releases | Planejado, após a validação do hardware |
+| Atualização por Wi-Fi | Implementada. A verificação de versão funciona em uma placa. Falta testar uma atualização completa |
+| Firmware compilado no GitHub Releases | A partir da versão 0.1.0, para a placa abaixo |
 
 ## Hardware
 

@@ -8,6 +8,8 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 
 ## [Não lançado]
 
+## [0.1.0] - 2026-12-29
+
 ### Adicionado
 
 - Painel com touch que mostra o uso de 5 horas e semanal do Claude Code e do OpenAI Codex.

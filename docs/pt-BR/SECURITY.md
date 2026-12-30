@@ -8,7 +8,7 @@ Use o [formulário de relato privado](https://github.com/euMts/ai-usage-visualiz
 
 Informe o commit ou a versão afetada, o impacto e os passos mínimos para reproduzir. Remova credenciais e dados pessoais. Aguarde um prazo para a correção antes de publicar detalhes.
 
-Até a primeira release, somente o commit mais recente de `main` recebe correções de segurança.
+Somente a release mais recente e o commit mais recente de `main` recebem correções de segurança.
 
 ## Limites conhecidos
 
