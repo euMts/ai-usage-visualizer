@@ -24,6 +24,7 @@ WINDOWS = {"fiveHours": ("five_hour", 300), "weekly": ("seven_day", 10080)}
 DATA = Path.home() / ".local/share/ai-usage-visualizer"
 KEY_FILE = DATA / "key"
 CLAUDE_FILE = DATA / "claude.json"
+PAGE_FILE = Path(__file__).resolve().with_name("usage_page.html")
 
 NAME = "ai-usage-visualizer"
 UNIT = Path.home() / f".config/systemd/user/{NAME}.service"
@@ -50,6 +51,22 @@ MESSAGES = {
                     "Separe-o das outras configurações com uma vírgula.\n"
                     "Já tem uma statusline? Coloque o comando dela depois de \"statusline\", ou ela vai sumir.\n"
                     "Depois, envie uma mensagem no Claude Code. A placa mostra Offline até a primeira leitura."),
+    "browser": ("To see the usage in this computer's browser, open:",
+                "Para ver o uso no navegador deste computador, abra:"),
+    "page_title": ("AI usage", "Uso de IA"),
+    "page_five_hours": ("5 hours", "5 horas"),
+    "page_week": ("Week", "Semana"),
+    "page_unused": ("Unused", "Sem uso"),
+    "page_good": ("Good", "Bem"),
+    "page_warning": ("Warning", "Alerta"),
+    "page_critical": ("High risk", "Risco alto"),
+    "page_exhausted": ("Exhausted", "Esgotado"),
+    "page_missing": ("No data", "Sem dados"),
+    "page_resets": ("Resets in {time}", "Reinicia em {time}"),
+    "page_updated": ("Updated {time}", "Atualizado {time}"),
+    "page_waiting": ("Waiting for the first reading", "Aguardando a primeira leitura"),
+    "page_offline": ("The API is not responding. Trying again every 30 seconds.",
+                     "A API não está respondendo. Nova tentativa a cada 30 segundos."),
     "removed": ("The API was removed. Restore your status line in Claude Code's settings.json.",
                 "A API foi removida. Restaure sua statusline no settings.json do Claude Code."),
 }
@@ -195,11 +212,26 @@ def usage(claude, codex, now):
             "updatedAt": time.strftime("%H:%M", time.localtime(oldest))}
 
 
+def page():
+    texts = {key: value for key, value in MESSAGES.items() if key.startswith("page_")}
+    return PAGE_FILE.read_text(encoding="utf-8").replace("/*TEXTS*/{}", json.dumps(texts)).encode()
+
+
 def create_server(address, key, codex):
     class Handler(BaseHTTPRequestHandler):
         timeout = 5
 
+        def is_local(self):
+            # The Host check stops a website from reaching this server through its own domain name.
+            host = self.headers.get("Host", "").rsplit(":", 1)[0]
+            return self.client_address[0].startswith("127.") and host in ("localhost", "127.0.0.1")
+
         def do_GET(self):
+            # The browser page needs no key, so only this computer can open it.
+            if self.path == "/" and self.is_local():
+                return self.send(200, "text/html; charset=utf-8", page())
+            if self.path == "/details" and self.is_local():
+                return self.reply(200, {"claude": load_claude(), "codex": codex.get()})
             expected = f"Bearer {key}".encode()
             received = self.headers.get("Authorization", "").encode("utf-8", "replace")
             if not hmac.compare_digest(received, expected):
@@ -210,10 +242,15 @@ def create_server(address, key, codex):
             return self.reply(200, body) if body else self.reply(503, {"error": "no reading yet"})
 
         def reply(self, status, body):
-            data = json.dumps(body).encode()
+            self.send(status, "application/json", json.dumps(body).encode())
+
+        def send(self, status, content_type, data):
             self.send_response(status)
-            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Type", content_type)
             self.send_header("Content-Length", str(len(data)))
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("X-Frame-Options", "DENY")
             self.end_headers()
             self.wfile.write(data)
 
@@ -308,6 +345,7 @@ def install():
     print(f"\n{tr('claude').format(settings)}\n")
     print(f'"statusLine": {json.dumps(status_line, indent=2, ensure_ascii=False)}')
     print(f"\n{tr('claude_keep')}")
+    print(f"\n{tr('browser')}\n  http://localhost:{PORT}")
 
 
 def remove():

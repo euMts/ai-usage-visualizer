@@ -127,9 +127,17 @@ The simulator shows **SIMULATED** and cycles through three local scenarios with 
 | Tool | Source | Refresh |
 | --- | --- | --- |
 | Claude Code | [Status line data](https://code.claude.com/docs/en/statusline), sent only to Claude.ai subscribers | While you use Claude Code on this computer |
-| Codex | `codex app-server` | When the board asks, at most every 5 minutes |
+| Codex | `codex app-server` | When the board or the browser page asks, at most every 5 minutes |
 
-A window that has reset, or that the tool does not report, shows 0%. The time on the display is that of the older of the two readings. Reserve a fixed address for the computer in your router, because the board stores the URL.
+### Browser page
+
+While the API runs, open `http://localhost:8765` on the same computer. The page shows the usage of both tools, when each window resets, and the time of each reading, in English or Portuguese. It refreshes every 30 seconds while the tab is visible.
+
+It needs no key because it opens only on the computer that runs the API. Other devices on the network get HTTP 401.
+
+### Readings
+
+A window that has reset, or that the tool does not report, shows 0% on the board. The time on the display is that of the older of the two readings. Reserve a fixed address for the computer in your router, because the board stores the URL.
 
 ## Configure the board
 
@@ -220,7 +228,7 @@ The last valid reading stays on screen after an error. The bar color and label f
 | `src/platform/` | Display, touch, Wi-Fi, web form, and API requests |
 | `simulator/` | Window and high-resolution drawing with SDL2, using Core Graphics and Core Text on macOS and stb on Linux |
 | `include/` | LVGL settings and firmware version |
-| `tools/` | Usage API and its tests, Wi-Fi setup script, and Python requirements |
+| `tools/` | Usage API, its browser page, and tests, Wi-Fi setup script, and Python requirements |
 
 The code uses C++, the Arduino framework for ESP32, LVGL, TFT_eSPI, and XPT2046_Touchscreen. Versions are pinned in `platformio.ini`, `CMakeLists.txt`, and `tools/requirements.txt`.
 

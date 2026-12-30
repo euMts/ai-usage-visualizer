@@ -1,5 +1,7 @@
+import http.client
 import json
 import plistlib
+import re
 import stat
 import subprocess
 import sys
@@ -121,6 +123,39 @@ class UsageApiTest(unittest.TestCase):
         self.assertEqual(code, 200)
         self.assertLessEqual(len(body), 1024)
         self.assertEqual(json.loads(body)["claude"], {"fiveHours": 64, "weekly": 64})
+
+    def test_page_opens_only_on_this_computer(self):
+        codex = mock.Mock()
+        codex.get.return_value = None
+        server = api.create_server(("127.0.0.1", 0), "secret", codex)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        self.addCleanup(server.server_close)
+        self.addCleanup(server.shutdown)
+
+        def get(path, host):
+            connection = http.client.HTTPConnection("127.0.0.1", server.server_port, timeout=5)
+            self.addCleanup(connection.close)
+            connection.request("GET", path, headers={"Host": host})
+            response = connection.getresponse()
+            return response.status, response.read().decode()
+
+        api.save_claude(status(64, LATER))
+        code, body = get("/", "localhost:8765")
+        self.assertEqual(code, 200)
+        self.assertNotIn("/*TEXTS*/", body)
+        self.assertNotIn("secret", body)
+        for key in re.findall(r'"(page_\w+)"', api.PAGE_FILE.read_text(encoding="utf-8")):
+            self.assertIn(key, api.MESSAGES)
+        code, body = get("/details", "127.0.0.1:8765")
+        self.assertEqual(code, 200)
+        self.assertEqual(json.loads(body)["claude"]["windows"]["weekly"]["used"], 64)
+        self.assertIsNone(json.loads(body)["codex"])
+        self.assertEqual(get("/usage", "localhost")[0], 401)
+        for path in ("/", "/details"):
+            self.assertEqual(get(path, "example.com")[0], 401)
+            other = lambda: (server.socket.accept()[0], ("192.168.1.20", 5000))
+            with mock.patch.object(server, "get_request", other):
+                self.assertEqual(get(path, "localhost")[0], 401)
 
     def test_service_files(self):
         command = ["/usr/bin/python3", "/tmp/100% mine/usage_api.py", "serve"]

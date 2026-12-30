@@ -127,9 +127,17 @@ O simulador mostra **SIMULADO** e percorre três cenários locais com o botão d
 | Ferramenta | Origem | Atualização |
 | --- | --- | --- |
 | Claude Code | [Dados da statusline](https://code.claude.com/docs/en/statusline), enviados só a assinantes do Claude.ai | Enquanto você usa o Claude Code neste computador |
-| Codex | `codex app-server` | Quando a placa pede, no máximo a cada 5 minutos |
+| Codex | `codex app-server` | Quando a placa ou a página no navegador pede, no máximo a cada 5 minutos |
 
-Uma janela que já reiniciou, ou que a ferramenta não informa, aparece como 0%. O horário na tela é o da leitura mais antiga entre as duas. Reserve um endereço fixo para o computador no roteador, porque a placa guarda a URL.
+### Página no navegador
+
+Com a API rodando, abra `http://localhost:8765` no mesmo computador. A página mostra o uso das duas ferramentas, quando cada janela reinicia e o horário de cada leitura, em português ou inglês. Ela se atualiza a cada 30 segundos enquanto a aba está visível.
+
+Ela não pede a chave porque só abre no computador que roda a API. Outros aparelhos da rede recebem HTTP 401.
+
+### Leituras
+
+Uma janela que já reiniciou, ou que a ferramenta não informa, aparece como 0% na placa. O horário na tela é o da leitura mais antiga entre as duas. Reserve um endereço fixo para o computador no roteador, porque a placa guarda a URL.
 
 ## Configuração da placa
 
@@ -220,7 +228,7 @@ A última leitura válida continua na tela após um erro. A cor da barra e o tex
 | `src/platform/` | Display, touch, Wi-Fi, formulário web e requisições à API |
 | `simulator/` | Janela e desenho em alta resolução com SDL2, usando Core Graphics e Core Text no macOS e stb no Linux |
 | `include/` | Configuração do LVGL e versão do firmware |
-| `tools/` | API de uso e seus testes, script de configuração do Wi-Fi e dependências Python |
+| `tools/` | API de uso, a página dela no navegador e testes, script de configuração do Wi-Fi e dependências Python |
 
 O código usa C++, o framework Arduino para ESP32, LVGL, TFT_eSPI e XPT2046_Touchscreen. As versões estão fixadas em `platformio.ini`, `CMakeLists.txt` e `tools/requirements.txt`.
 
