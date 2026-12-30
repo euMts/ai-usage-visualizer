@@ -15,6 +15,7 @@ import time
 from contextlib import suppress
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from xml.sax.saxutils import escape
 
 PORT = 8765
 CODEX_INTERVAL = 300
@@ -23,6 +24,7 @@ WINDOWS = {"fiveHours": ("five_hour", 300), "weekly": ("seven_day", 10080)}
 
 DATA = Path.home() / ".local/share/ai-usage-visualizer"
 KEY_FILE = DATA / "key"
+ENVIRONMENT_FILE = DATA / "environment.json"
 CLAUDE_FILE = DATA / "claude.json"
 PAGE_FILE = Path(__file__).resolve().with_name("usage_page.html")
 
@@ -72,8 +74,18 @@ MESSAGES = {
 }
 
 
+def system_language():
+    """Return the display language on Windows, which does not set LANG."""
+    if sys.platform != "win32":
+        return ""
+    import ctypes
+    portuguese = 0x16
+    return "pt" if ctypes.windll.kernel32.GetUserDefaultUILanguage() & 0x3FF == portuguese else "en"
+
+
 def tr(key):
-    locale = os.environ.get("LC_ALL") or os.environ.get("LC_MESSAGES") or os.environ.get("LANG") or ""
+    locale = (os.environ.get("LC_ALL") or os.environ.get("LC_MESSAGES") or os.environ.get("LANG")
+              or system_language())
     return MESSAGES[key][locale.startswith("pt")]
 
 
@@ -121,7 +133,12 @@ def statusline(command):
     # A failure here must not break the user's status line.
     with suppress(OSError, ValueError, TypeError, KeyError, AttributeError):
         save_claude(json.loads(data))
-    return subprocess.run(command, input=data).returncode if command else 0
+    if not command:
+        return 0
+    if sys.platform == "win32":
+        # Without the full path, Windows looks in System32 first, where bash belongs to WSL.
+        command = [shutil.which(command[0]) or command[0], *command[1:]]
+    return subprocess.run(command, input=data).returncode
 
 
 def parse_codex(result):
@@ -135,20 +152,34 @@ def parse_codex(result):
     return {"time": time.time(), "windows": windows}
 
 
-def read_codex():
-    process = subprocess.Popen(["codex", "app-server"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                               stderr=subprocess.DEVNULL, text=True, start_new_session=True)
+def find_codex():
+    if sys.platform == "win32":
+        # npm also creates a "codex" shell script, which Windows cannot run.
+        return shutil.which("codex.exe") or shutil.which("codex.cmd")
+    return shutil.which("codex")
 
-    def stop(number):
-        # The npm version runs the real program as a child, so signal the whole group.
+
+def read_codex():
+    windows = sys.platform == "win32"
+    # The API has no console on Windows, so a child would open a window of its own.
+    options = {"creationflags": subprocess.CREATE_NO_WINDOW} if windows else {"start_new_session": True}
+    process = subprocess.Popen([find_codex() or "codex", "app-server"], stdin=subprocess.PIPE,
+                               stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, encoding="utf-8", **options)
+
+    def stop(force=False):
+        # The npm version runs the real program as a child, so stop the whole group.
         with suppress(OSError):
-            os.killpg(process.pid, number)
+            if windows:
+                subprocess.run(["taskkill", "/T", "/F", "/PID", str(process.pid)], stdin=subprocess.DEVNULL,
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, **options)
+            else:
+                os.killpg(process.pid, signal.SIGKILL if force else signal.SIGTERM)
 
     def send(message):
         process.stdin.write(json.dumps(message) + "\n")
         process.stdin.flush()
 
-    timer = threading.Timer(CODEX_TIMEOUT, stop, [signal.SIGKILL])
+    timer = threading.Timer(CODEX_TIMEOUT, stop, [True])
     timer.start()
     try:
         send({"id": 1, "method": "initialize",
@@ -162,7 +193,7 @@ def read_codex():
                 return parse_codex(message["result"])
         raise ValueError("no answer")
     finally:
-        stop(signal.SIGTERM)
+        stop()
         process.wait()
         timer.cancel()
         process.stdout.close()
@@ -257,10 +288,17 @@ def create_server(address, key, codex):
         def log_message(self, *_):
             pass
 
-    return ThreadingHTTPServer(address, Handler)
+    class Server(ThreadingHTTPServer):
+        # On Windows, this option would let another program take the same port.
+        allow_reuse_address = sys.platform != "win32"
+
+    return Server(address, Handler)
 
 
 def serve():
+    # Only Windows has this file, because its scheduled tasks cannot set variables.
+    with suppress(OSError, ValueError):
+        os.environ.update(json.loads(ENVIRONMENT_FILE.read_text()))
     codex = Codex()
     codex.get()
     create_server(("0.0.0.0", PORT), KEY_FILE.read_text().strip(), codex).serve_forever()
@@ -278,8 +316,8 @@ def local_address():
 def service_environment(codex):
     # Background services get a short PATH, and the npm version of Codex also needs node.
     folders = [str(Path(tool).parent) for tool in (codex, shutil.which("node")) if tool]
-    folders += ["/usr/local/bin", "/usr/bin", "/bin"]
-    values = {"PATH": ":".join(dict.fromkeys(folders))}
+    folders += os.get_exec_path() if sys.platform == "win32" else ["/usr/local/bin", "/usr/bin", "/bin"]
+    values = {"PATH": os.pathsep.join(dict.fromkeys(folders))}
     for name in ("CODEX_HOME", "LANG"):
         if os.environ.get(name):
             values[name] = os.environ[name]
@@ -311,8 +349,81 @@ def launch_agent(command, environment):
                            "RunAtLoad": True, "KeepAlive": True, "ProcessType": "Background"})
 
 
+def scheduled_task(command, user):
+    # The defaults would stop the task on battery power and after three days.
+    return f"""<?xml version="1.0" encoding="UTF-16"?>
+<Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
+  <RegistrationInfo>
+    <Description>AI Usage Visualizer API</Description>
+  </RegistrationInfo>
+  <Triggers>
+    <LogonTrigger>
+      <UserId>{escape(user)}</UserId>
+    </LogonTrigger>
+  </Triggers>
+  <Principals>
+    <Principal id="Author">
+      <UserId>{escape(user)}</UserId>
+      <LogonType>InteractiveToken</LogonType>
+      <RunLevel>LeastPrivilege</RunLevel>
+    </Principal>
+  </Principals>
+  <Settings>
+    <MultipleInstancesPolicy>StopExisting</MultipleInstancesPolicy>
+    <DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>
+    <StopIfGoingOnBatteries>false</StopIfGoingOnBatteries>
+    <ExecutionTimeLimit>PT0S</ExecutionTimeLimit>
+    <RestartOnFailure>
+      <Interval>PT1M</Interval>
+      <Count>10</Count>
+    </RestartOnFailure>
+  </Settings>
+  <Actions Context="Author">
+    <Exec>
+      <Command>{escape(command[0])}</Command>
+      <Arguments>{escape(subprocess.list2cmdline(command[1:]))}</Arguments>
+    </Exec>
+  </Actions>
+</Task>
+"""
+
+
+def schtasks(*arguments, check=True):
+    # Stopping or deleting a task that does not exist is not an error for the user.
+    subprocess.run(["schtasks", *arguments], check=check, stdout=subprocess.DEVNULL,
+                   stderr=None if check else subprocess.DEVNULL)
+
+
+def install_task(command, environment):
+    write_private(ENVIRONMENT_FILE, json.dumps(environment))
+    # pythonw is the Python that opens no console window.
+    windowless = Path(command[0]).with_name("pythonw.exe")
+    if windowless.exists():
+        command = [str(windowless), *command[1:]]
+    definition = DATA / "task.xml"
+    definition.write_text(scheduled_task(command, f"{os.environ['USERDOMAIN']}\\{os.environ['USERNAME']}"),
+                          encoding="utf-16")
+    try:
+        schtasks("/end", "/tn", NAME, check=False)
+        schtasks("/create", "/f", "/tn", NAME, "/xml", str(definition))
+        schtasks("/run", "/tn", NAME)
+    finally:
+        definition.unlink()
+
+
+def status_line_command(script):
+    if sys.platform != "win32":
+        return f"python3 {shlex.quote(script)} statusline"
+    # Claude Code uses Git Bash or PowerShell. Both accept forward slashes and single quotes,
+    # but PowerShell does not run a program whose path is in quotes.
+    python = Path(sys.executable).as_posix()
+    if shlex.quote(python) != python:
+        python = "python"
+    return f"{python} {shlex.quote(Path(script).as_posix())} statusline"
+
+
 def install():
-    codex = shutil.which("codex")
+    codex = find_codex()
     if not codex:
         sys.exit(tr("codex_missing"))
     if not KEY_FILE.exists():
@@ -332,6 +443,8 @@ def install():
                               stderr=None if last else subprocess.DEVNULL).returncode == 0:
                 break
             time.sleep(0.5)
+    elif sys.platform == "win32":
+        install_task(command, environment)
     else:
         UNIT.parent.mkdir(parents=True, exist_ok=True)
         UNIT.write_text(systemd_unit(command, environment))
@@ -341,7 +454,7 @@ def install():
     print(f"  URL: http://{local_address()}:{PORT}/usage")
     print(f"  {tr('key')}: {KEY_FILE.read_text().strip()}")
     settings = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") / "settings.json"
-    status_line = {"type": "command", "command": f"python3 {shlex.quote(script)} statusline"}
+    status_line = {"type": "command", "command": status_line_command(script)}
     print(f"\n{tr('claude').format(settings)}\n")
     print(f'"statusLine": {json.dumps(status_line, indent=2, ensure_ascii=False)}')
     print(f"\n{tr('claude_keep')}")
@@ -353,6 +466,9 @@ def remove():
         subprocess.run(["launchctl", "bootout", f"gui/{os.getuid()}/{LABEL}"], stderr=subprocess.DEVNULL)
         with suppress(FileNotFoundError):
             AGENT.unlink()
+    elif sys.platform == "win32":
+        schtasks("/end", "/tn", NAME, check=False)
+        schtasks("/delete", "/f", "/tn", NAME, check=False)
     else:
         subprocess.run(["systemctl", "--user", "disable", "--now", UNIT.name], stderr=subprocess.DEVNULL)
         with suppress(FileNotFoundError):

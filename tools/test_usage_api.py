@@ -1,5 +1,6 @@
 import http.client
 import json
+import os
 import plistlib
 import re
 import stat
@@ -11,12 +12,26 @@ import time
 import unittest
 import urllib.error
 import urllib.request
+import xml.etree.ElementTree as ElementTree
 from pathlib import Path
 from unittest import mock
 
 import usage_api as api
 
 LATER = time.time() + 3600
+
+# Answers like "codex app-server", then stays open until it is stopped.
+FAKE_CODEX = """
+import json, sys, time
+for line in sys.stdin:
+    message = json.loads(line)
+    if message["method"] == "initialize":
+        print(json.dumps({"id": 1, "result": {}}), flush=True)
+    elif message["method"] == "account/rateLimits/read":
+        weekly = {"usedPercent": 14, "windowDurationMins": 10080, "resetsAt": None}
+        print(json.dumps({"id": 2, "result": {"rateLimits": {"primary": weekly}}}), flush=True)
+        time.sleep(60)
+"""
 
 
 def reading(five_hours, weekly, resets_at=LATER):
@@ -51,13 +66,16 @@ class UsageApiTest(unittest.TestCase):
         self.assertEqual(self.five_hours(), 2)
         api.save_claude({"model": {}})
         self.assertEqual(self.five_hours(), 2)
-        self.assertEqual(stat.S_IMODE(api.CLAUDE_FILE.stat().st_mode), 0o600)
+        if sys.platform != "win32":
+            self.assertEqual(stat.S_IMODE(api.CLAUDE_FILE.stat().st_mode), 0o600)
 
     def test_status_line_runs_the_original_command(self):
+        copy = [sys.executable, "-c", "import sys; sys.stdout.buffer.write(sys.stdin.buffer.read())"]
         with tempfile.TemporaryDirectory() as home:
             for data in (b"not json", b"[]", b'{"rate_limits": 1}'):
-                result = subprocess.run([sys.executable, api.__file__, "statusline", "cat"], input=data,
-                                        stdout=subprocess.PIPE, env={"HOME": home, "PATH": "/usr/bin:/bin"})
+                result = subprocess.run([sys.executable, api.__file__, "statusline", *copy], input=data,
+                                        stdout=subprocess.PIPE,
+                                        env={**os.environ, "HOME": home, "USERPROFILE": home})
                 self.assertEqual((result.returncode, result.stdout), (0, data))
 
     def test_codex_windows_are_matched_by_duration(self):
@@ -66,6 +84,24 @@ class UsageApiTest(unittest.TestCase):
         self.assertEqual(api.percentages(result, time.time()), {"fiveHours": 0, "weekly": 14})
         with self.assertRaises(ValueError):
             api.parse_codex({"rateLimits": {"primary": None, "secondary": None}})
+
+    def test_codex_is_started_and_stopped(self):
+        with tempfile.TemporaryDirectory() as folder:
+            script = Path(folder) / "fake.py"
+            script.write_text(FAKE_CODEX)
+            if sys.platform == "win32":
+                Path(folder, "codex").write_text("#!/bin/sh\nexit 1\n")
+                Path(folder, "codex.cmd").write_text(f'@"{sys.executable}" "{script}" %*\n')
+            else:
+                launcher = Path(folder) / "codex"
+                launcher.write_text(f'#!/bin/sh\n"{sys.executable}" "{script}" "$@"\n')
+                launcher.chmod(0o700)
+            path = os.pathsep.join([folder, os.environ["PATH"]])
+            started = time.monotonic()
+            with mock.patch.dict(os.environ, {"PATH": path}):
+                result = api.read_codex()
+            self.assertLess(time.monotonic() - started, api.CODEX_TIMEOUT)
+        self.assertEqual(result["windows"]["weekly"]["used"], 14)
 
     def test_expired_window_is_zero(self):
         body = api.usage(reading(80, 50, time.time() - 1), reading(27, 52), time.time())
@@ -164,6 +200,15 @@ class UsageApiTest(unittest.TestCase):
         self.assertIn('Environment="PATH=/bin"', unit)
         agent = plistlib.loads(api.launch_agent(command, {"PATH": "/bin"}))
         self.assertEqual(agent["ProgramArguments"], command)
+
+    def test_scheduled_task(self):
+        command = [r"C:\Program Files\Python\pythonw.exe", r"C:\Tom & Ana\usage_api.py", "serve"]
+        task = api.scheduled_task(command, r"PC\Tom & Ana")
+        root = ElementTree.fromstring(task.encode("utf-16"))
+        values = {item.tag.split("}")[1]: item.text for item in root.iter()}
+        self.assertEqual(values["Command"], command[0])
+        self.assertEqual(values["Arguments"], r'"C:\Tom & Ana\usage_api.py" serve')
+        self.assertEqual(values["UserId"], r"PC\Tom & Ana")
 
 
 if __name__ == "__main__":

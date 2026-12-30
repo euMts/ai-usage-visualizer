@@ -11,6 +11,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 ### Adicionado
 
 - Página da API de uso no navegador, aberta só no computador que a roda.
+- API de uso para Windows, iniciada pelo Agendador de Tarefas. Ainda não usada em um computador real.
 
 ## [0.3.1] - 2026-12-30
 
