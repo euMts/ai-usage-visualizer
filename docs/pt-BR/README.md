@@ -26,7 +26,7 @@ Ele mantém o uso de 5 horas e semanal das duas ferramentas visível em uma tela
 | Wi-Fi por hotspot, USB ou microSD, formulário web e consulta à API | Implementado. USB e formulário web conferidos em uma placa |
 | API de uso para macOS e Linux | Implementado. Usada no Ubuntu 26.04. No macOS, só os testes automatizados rodam, na CI |
 | Interface em inglês e português do Brasil | Implementado |
-| Páginas de ajustes com brilho, rotação, horário noturno e dados da placa | Implementado, com conferência das cores e do touch na placa pendente |
+| Páginas de ajustes com brilho, rotação e dados da placa | Implementado, com conferência das cores e do touch na placa pendente |
 | Firmware compilado no GitHub Releases | Planejado, após a validação do hardware |
 
 ## Hardware
@@ -146,7 +146,7 @@ O formulário usa HTTP com autenticação Basic, então a chave passa pela rede 
 
 ### Ajustes
 
-**Ajustes** abre a primeira página, e o botão do meio leva à seguinte.
+**Ajustes** abre a primeira página, e o botão do meio leva à seguinte. O número abaixo do título mostra onde você está, como **Página 1/5**.
 
 | Página | Conteúdo |
 | --- | --- |
@@ -154,7 +154,6 @@ O formulário usa HTTP com autenticação Basic, então a chave passa pela rede 
 | Hotspot | Wi-Fi da própria placa: botão, nome, senha e endereço |
 | Tela | Brilho e tempo para apagar a tela, que por padrão é nunca |
 | Opções | Girar a tela, acendê-la quando algum uso chegar a 85% e idioma |
-| Noite | Horário em que o brilho baixa para 20% |
 | Placa | Versão, tempo ligada, memória livre, autor, repositório, reinício e padrões da tela |
 
 A placa salva essas escolhas, exceto o botão do hotspot. Reiniciar e restaurar pedem um segundo toque.
@@ -181,12 +180,9 @@ Responda com HTTP 200 e até 1 KiB de JSON. Os consumos são percentuais inteiro
 {
   "claude": {"fiveHours": 64, "weekly": 38},
   "codex": {"fiveHours": 27, "weekly": 52},
-  "updatedAt": "14:32",
-  "clock": "14:33"
+  "updatedAt": "14:32"
 }
 ```
-
-`clock` é a hora local atual. O campo é opcional e só o horário noturno o usa.
 
 Use uma URL direta, sem redirecionamentos, parâmetros ou fragmentos. HTTPS exige um certificado de autoridade pública e acesso a `pool.ntp.org` para ajustar o relógio. Para um servidor local, use o endereço do computador na rede, como `http://192.168.1.10:8000/usage`.
 

@@ -69,8 +69,7 @@ class UsageApiTest(unittest.TestCase):
         body = api.usage(reading(80, 50, time.time() - 1), reading(27, 52), time.time())
         self.assertEqual(body["claude"], {"fiveHours": 0, "weekly": 0})
         self.assertEqual(body["codex"], {"fiveHours": 27, "weekly": 52})
-        for name in ("updatedAt", "clock"):
-            self.assertRegex(body[name], r"^\d\d:\d\d$")
+        self.assertRegex(body["updatedAt"], r"^\d\d:\d\d$")
 
     def test_codex_is_read_once_per_interval_and_survives_errors(self):
         done = threading.Semaphore(0)

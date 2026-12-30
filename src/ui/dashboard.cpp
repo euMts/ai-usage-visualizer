@@ -6,7 +6,6 @@
 #include <cstdint>
 #include <cstring>
 #include <lvgl.h>
-#include <utility>
 #include <vector>
 
 namespace {
@@ -16,6 +15,7 @@ constexpr int surface = 0x181C20;
 constexpr int control = 0x303840;
 constexpr int light = 0xFFFFFF;
 constexpr int muted = 0xC8CCD0;
+constexpr int faint = 0x90989F;
 constexpr int green = 0x00E060;
 constexpr int yellow = 0xFFC800;
 constexpr int orange = 0xFF8820;
@@ -145,9 +145,9 @@ struct Card {
     }
 };
 
-enum Page { Home, Network, Hotspot, Screen, Options, Night, Board, pageCount };
+enum Page { Home, Network, Hotspot, Screen, Options, Board, pageCount };
 constexpr Text pageTitles[pageCount] = {Text::Settings, Text::NetworkPage, Text::HotspotPage,
-                                        Text::ScreenPage, Text::OptionsPage, Text::NightPage, Text::BoardPage};
+                                        Text::ScreenPage, Text::OptionsPage, Text::BoardPage};
 
 struct Choice {
     lv_obj_t* box;
@@ -184,14 +184,6 @@ struct Confirmation {
     }
 };
 
-// Start and end of the night, each with a button to go back and another to go forward.
-struct HourStep {
-    uint8_t DisplaySettings::*field;
-    int delta;
-};
-constexpr HourStep hourSteps[] = {{&DisplaySettings::nightStart, 23}, {&DisplaySettings::nightStart, 1},
-                                  {&DisplaySettings::nightEnd, 23}, {&DisplaySettings::nightEnd, 1}};
-
 Card claude, codex;
 bool liveMode;
 DisplaySettings settings;
@@ -203,6 +195,7 @@ bool waitingForApi = false;
 bool hotspotOffered = false;
 Page currentPage = Home;
 lv_obj_t* pages[pageCount];
+lv_obj_t* pageNumbers[pageCount];  // Home has none.
 lv_obj_t* status;
 lv_obj_t* timestamp;
 lv_obj_t* address;
@@ -212,12 +205,11 @@ lv_obj_t* networkStatus;
 lv_obj_t* hint;
 lv_obj_t* hotspotName;
 lv_obj_t* hotspotPassword;
-lv_obj_t* nightHours[2];
 lv_obj_t* uptime;
 lv_obj_t* freeMemory;
 Choice brightnessChoices[settingChoices];
 Choice timeoutChoices[settingChoices];
-Choice alertChoice, nightChoice, hotspotChoice;
+Choice alertChoice, hotspotChoice;
 Confirmation restartAction{Text::Restart};
 Confirmation restoreAction{Text::Restore};
 
@@ -292,13 +284,8 @@ void updateSettings() {
         timeoutChoices[i].select(screenTimeouts[i] == settings.timeoutS);
     }
     lv_label_set_text_static(timeoutChoices[settingChoices - 1].caption, tr(Text::Never));
-    for (auto item : {std::make_pair(&alertChoice, settings.wakeOnAlert),
-                      std::make_pair(&nightChoice, settings.dimAtNight)}) {
-        lv_label_set_text_static(item.first->caption, tr(item.second ? Text::Yes : Text::No));
-        item.first->select(item.second);
-    }
-    lv_label_set_text_fmt(nightHours[0], "%d h", settings.nightStart);
-    lv_label_set_text_fmt(nightHours[1], "%d h", settings.nightEnd);
+    lv_label_set_text_static(alertChoice.caption, tr(settings.wakeOnAlert ? Text::Yes : Text::No));
+    alertChoice.select(settings.wakeOnAlert);
 }
 
 void showScenario() {
@@ -312,6 +299,9 @@ void showScenario() {
 
 void refresh() {
     for (const auto& entry : translations) lv_label_set_text_static(entry.item, tr(entry.text));
+    for (int i = Network; i < pageCount; ++i) {
+        lv_label_set_text_fmt(pageNumbers[i], tr(Text::PageNumber), i, pageCount - 1);
+    }
     updateSettings();
     updateBoard();
     if (liveMode) {
@@ -345,16 +335,6 @@ template <bool DisplaySettings::*field>
 void toggleSetting(lv_event_t*) {
     auto next = settings;
     next.*field = !(next.*field);
-    applySettings(next);
-}
-
-// The event data points to the step. An empty night makes no sense, so equal hours are skipped.
-void changeHour(lv_event_t* event) {
-    const auto& step = *static_cast<const HourStep*>(lv_event_get_user_data(event));
-    auto next = settings;
-    do {
-        next.*step.field = (next.*step.field + step.delta) % 24;
-    } while (next.nightStart == next.nightEnd);
     applySettings(next);
 }
 
@@ -394,7 +374,8 @@ lv_obj_t* createPage(int page) {
     auto* box = pages[page] = panel(lv_scr_act(), 0, 0, 320, 240, background, 0);
     if (page != Home) {
         const int next = page + 1 < pageCount ? page + 1 : Network;
-        label(box, 13, 9, pageTitles[page], light, titleFont());
+        label(box, 13, 1, pageTitles[page], light, titleFont());
+        pageNumbers[page] = label(box, 13, 21, "", faint);
         button(box, 122, 4, 94, 34, pageTitles[next], openPage, pageData(next));
         button(box, 226, 4, 84, 34, Text::Back, openPage, pageData(Home));
     }
@@ -473,23 +454,6 @@ void createOptions() {
     button(page, 226, 144, 84, 38, Text::LanguageCode, changeLanguage);
 }
 
-void createNight() {
-    auto* page = createPage(Night);
-    label(page, 13, 59, Text::DimAtNight, light);
-    nightChoice.box = button(page, 226, 50, 84, 38, "", toggleSetting<&DisplaySettings::dimAtNight>,
-                             nullptr, &nightChoice.caption);
-    for (int i = 0; i < 2; ++i) {
-        const int y = 97 + i * 47;
-        label(page, 13, y + 9, i ? Text::NightEnd : Text::NightStart, light);
-        nightHours[i] = label(page, 189, y + 9, "", light);
-        lv_obj_set_width(nightHours[i], 66);
-        lv_obj_set_style_text_align(nightHours[i], LV_TEXT_ALIGN_CENTER, 0);
-        button(page, 134, y, 52, 38, "-", changeHour, const_cast<HourStep*>(&hourSteps[i * 2]));
-        button(page, 258, y, 52, 38, "+", changeHour, const_cast<HourStep*>(&hourSteps[i * 2 + 1]));
-    }
-    label(page, 13, 194, Text::NightHint, muted);
-}
-
 void createBoard() {
     auto* page = createPage(Board);
     detail(page, 44, Text::Version, APP_VERSION);
@@ -523,7 +487,6 @@ void createDashboard(bool live, const DisplaySettings& initial, UiActions callba
     createHotspot();
     createScreen();
     createOptions();
-    createNight();
     createBoard();
     refresh();
     show(live ? Network : Home);

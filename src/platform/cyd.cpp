@@ -50,9 +50,6 @@ DisplaySettings loadSettings() {
     settings.brightness = displayStorage.getUChar("brightness", settings.brightness);
     settings.timeoutS = displayStorage.getUShort("timeout", settings.timeoutS);
     settings.rotated = displayStorage.getBool("rotated", settings.rotated);
-    settings.dimAtNight = displayStorage.getBool("night", settings.dimAtNight);
-    settings.nightStart = displayStorage.getUChar("nightStart", settings.nightStart);
-    settings.nightEnd = displayStorage.getUChar("nightEnd", settings.nightEnd);
     settings.wakeOnAlert = displayStorage.getBool("alert", settings.wakeOnAlert);
     return sanitize(settings);
 }
@@ -68,9 +65,6 @@ void saveSettings(const DisplaySettings& settings) {
     displayStorage.putUChar("brightness", settings.brightness);
     displayStorage.putUShort("timeout", settings.timeoutS);
     displayStorage.putBool("rotated", settings.rotated);
-    displayStorage.putBool("night", settings.dimAtNight);
-    displayStorage.putUChar("nightStart", settings.nightStart);
-    displayStorage.putUChar("nightEnd", settings.nightEnd);
     displayStorage.putBool("alert", settings.wakeOnAlert);
 }
 
