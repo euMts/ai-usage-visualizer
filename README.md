@@ -88,7 +88,7 @@ make setup
 | `make monitor` | Opens the serial monitor at 115200 baud |
 | `make api` | Installs the usage API and starts it in the background |
 | `make api-remove` | Stops the usage API and deletes its key and data |
-| `make test` | Tests the usage API |
+| `make test` | Tests the tools and the translations |
 
 With more than one serial port, name the one to use. On Linux, it is usually `/dev/ttyUSB0`:
 

@@ -18,7 +18,30 @@ Report vulnerabilities through the [security policy](SECURITY.md). Keep API keys
 4. Update the interface text and documentation in English and Brazilian Portuguese when they change. If you know only one language, say so in the pull request and ask for help with the other.
 5. Open a pull request against `main` with a short description and the checks you ran.
 
-Interface text lives in `src/i18n/text.h`, and each entry needs both languages to compile. Translated documents live in `docs/pt-BR/`. Write code comments and commit messages in English.
+CI must pass and review conversations must be resolved before the merge. Each pull request becomes one commit on `main`, so write its title in English as an imperative sentence, such as "Add a hotspot page".
+
+Write code comments and commit messages in English.
+
+## Translate
+
+| Text | Place |
+| --- | --- |
+| Display, web form, and simulator | `TEXTS` in `src/i18n/text.h` |
+| Terminal commands | `MESSAGES` in `tools/wifi.py` and `tools/usage_api.py` |
+| Documents | English in the root, Portuguese in `docs/pt-BR/` under the same name |
+
+To add interface text, write one line with both languages and read it with `tr(Text::Name)`:
+
+```cpp
+X(Restart, "Restart", "Reiniciar") \
+```
+
+- An entry without one of the languages does not compile. `make test` finds empty text, placeholders such as `%s` that differ between languages, and letters missing from the display fonts.
+- Start the name with `Form` only when the text appears just in the web form.
+- Nothing checks the size automatically. Run `make run` and look at the changed page in both languages: the text must fit the 320 × 240 display.
+- To add a letter to the fonts, run `make simulator` once to download the original font. Then, in `src/ui/fonts`, run `npx lv_font_conv` with the options in the header of each `accents_*.c` file, adding the letter to `--symbols` in both.
+
+The project supports two languages today. A third one also changes the language selection, the saved setting, and the web form, so open a feature request before starting.
 
 ## Test on a board
 

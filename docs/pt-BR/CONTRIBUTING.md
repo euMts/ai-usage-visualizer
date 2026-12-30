@@ -18,7 +18,30 @@ Relate vulnerabilidades pela [política de segurança](SECURITY.md). Não inclua
 4. Atualize os textos da interface e a documentação em inglês e português do Brasil quando eles mudarem. Se você souber só um dos idiomas, avise no pull request e peça ajuda com o outro.
 5. Abra um pull request para `main` com uma descrição curta e as verificações realizadas.
 
-Os textos da interface ficam em `src/i18n/text.h`, e cada entrada precisa dos dois idiomas para compilar. Os documentos traduzidos ficam em `docs/pt-BR/`. Escreva comentários de código e mensagens de commit em inglês.
+A CI precisa passar e as conversas da revisão precisam estar resolvidas antes do merge. Cada pull request vira um commit na `main`, então escreva o título em inglês, como uma frase no imperativo, por exemplo "Add a hotspot page".
+
+Escreva comentários de código e mensagens de commit em inglês.
+
+## Traduza
+
+| Texto | Local |
+| --- | --- |
+| Tela, formulário web e simulador | `TEXTS` em `src/i18n/text.h` |
+| Comandos do terminal | `MESSAGES` em `tools/wifi.py` e `tools/usage_api.py` |
+| Documentos | Inglês na raiz e português em `docs/pt-BR/`, com o mesmo nome |
+
+Para adicionar um texto à interface, escreva uma linha com os dois idiomas e leia-a com `tr(Text::Name)`:
+
+```cpp
+X(Restart, "Restart", "Reiniciar") \
+```
+
+- Uma entrada sem um dos idiomas não compila. `make test` encontra textos vazios, marcadores como `%s` que diferem entre os idiomas e letras que faltam nas fontes da tela.
+- Comece o nome com `Form` somente quando o texto aparecer apenas no formulário web.
+- Nada confere o tamanho automaticamente. Execute `make run` e veja a página alterada nos dois idiomas: o texto precisa caber na tela de 320 × 240.
+- Para adicionar uma letra às fontes, execute `make simulator` uma vez para baixar a fonte original. Depois, em `src/ui/fonts`, execute `npx lv_font_conv` com as opções do cabeçalho de cada arquivo `accents_*.c`, acrescentando a letra a `--symbols` nos dois.
+
+O projeto oferece dois idiomas hoje. Um terceiro também muda a seleção de idioma, a configuração salva e o formulário web, então abra uma sugestão de funcionalidade antes de começar.
 
 ## Teste em uma placa
 
