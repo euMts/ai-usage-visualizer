@@ -1,0 +1,53 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  draft:
+    name: Draft release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      - name: Compare the tag with APP_VERSION
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          grep -qxF "#define APP_VERSION \"${TAG#v}\"" include/version.h
+      - run: make setup
+      - run: make test
+      - run: make firmware
+      - name: Collect the firmware and licenses
+        run: |
+          mkdir -p dist/licenses
+          # The board downloads this exact name. See src/platform/update.cpp.
+          cp .pio/build/cyd/firmware.bin "dist/ai-usage-visualizer-esp32-2432s028r-$TAG.bin"
+          cp LICENSE THIRD_PARTY_NOTICES.md dist/licenses/
+          cp src/ui/fonts/OFL.txt dist/licenses/Montserrat-OFL.txt
+          cp .pio/libdeps/cyd/lvgl/LICENCE.txt dist/licenses/LVGL.txt
+          cp .pio/libdeps/cyd/TFT_eSPI/license.txt dist/licenses/TFT_eSPI.txt
+          sed '/\*\//q' .pio/libdeps/cyd/XPT2046_Touchscreen/XPT2046_Touchscreen.cpp > dist/licenses/XPT2046_Touchscreen.txt
+          curl -fsSL -o dist/licenses/Arduino-ESP32.md https://raw.githubusercontent.com/espressif/arduino-esp32/2.0.17/LICENSE.md
+          curl -fsSL -o dist/licenses/ESP-IDF.txt https://raw.githubusercontent.com/espressif/esp-idf/v4.4.7/LICENSE
+          (cd dist && zip -r licenses.zip licenses)
+      # Boards only see the release after the maintainer publishes the draft.
+      - name: Create the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --draft --verify-tag --title "$TAG" \
+            --notes "Firmware for the ESP32-2432S028R, built from $GITHUB_SHA." \
+            "dist/ai-usage-visualizer-esp32-2432s028r-$TAG.bin" dist/licenses.zip

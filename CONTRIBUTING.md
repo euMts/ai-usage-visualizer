@@ -54,5 +54,5 @@ Versions follow [Semantic Versioning](https://semver.org/). To prepare a release
 1. Sets `APP_VERSION` in `include/version.h`. The board prints it on the serial monitor at startup.
 2. Moves the unreleased entries to the new version in both changelogs and updates the hardware table in both READMEs.
 3. Tests the firmware on each board listed as supported.
-4. Creates a `vX.Y.Z` tag and a GitHub Release. Attached firmware names the board and version and follows the [third-party notices](THIRD_PARTY_NOTICES.md).
+4. Pushes a `vX.Y.Z` tag. CI builds the firmware and creates a draft GitHub Release with it and the licenses required by the [third-party notices](THIRD_PARTY_NOTICES.md). Boards offer the update only after the maintainer publishes the draft as the latest release.
 5. Sets `APP_VERSION` to the next version with the `-dev` suffix.

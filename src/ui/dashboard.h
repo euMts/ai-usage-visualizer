@@ -10,6 +10,7 @@ struct BoardStatus {
 struct UiActions {
     void (*saveSettings)(const DisplaySettings& settings);
     void (*setHotspot)(bool on);
+    void (*update)(bool install);  // Looks for a version, or installs the one found.
     void (*restart)();
     BoardStatus (*boardStatus)();
 };

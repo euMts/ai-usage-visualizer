@@ -145,9 +145,10 @@ struct Card {
     }
 };
 
-enum Page { Home, Network, Hotspot, Screen, Options, Board, pageCount };
+enum Page { Home, Network, Hotspot, Screen, Options, Board, Update, pageCount };
 constexpr Text pageTitles[pageCount] = {Text::Settings, Text::NetworkPage, Text::HotspotPage,
-                                        Text::ScreenPage, Text::OptionsPage, Text::BoardPage};
+                                        Text::ScreenPage, Text::OptionsPage, Text::BoardPage,
+                                        Text::UpdatePage};
 
 struct Choice {
     lv_obj_t* box;
@@ -207,11 +208,14 @@ lv_obj_t* hotspotName;
 lv_obj_t* hotspotPassword;
 lv_obj_t* uptime;
 lv_obj_t* freeMemory;
+lv_obj_t* latestVersion;
+lv_obj_t* updateStatus;
 Choice brightnessChoices[settingChoices];
 Choice timeoutChoices[settingChoices];
 Choice alertChoice, hotspotChoice;
 Confirmation restartAction{Text::Restart};
 Confirmation restoreAction{Text::Restore};
+Confirmation updateAction{Text::Check};
 
 void updateBoard() {
     const auto board = actions.boardStatus();
@@ -224,6 +228,36 @@ void updateBoard() {
     restoreAction.update();
 }
 
+bool updateBusy() {
+    const auto step = lastState.update.step;
+    return step == UpdateStep::Checking || step == UpdateStep::Downloading || step == UpdateStep::Restarting;
+}
+
+void showUpdate() {
+    const auto& update = lastState.update;
+    lv_label_set_text(latestVersion, update.version[0] ? update.version + 1 : "--");
+    if (update.step == UpdateStep::Downloading) {
+        lv_label_set_text_fmt(updateStatus, tr(Text::UpdateDownloading), update.percent);
+    } else {
+        const Text text = update.step == UpdateStep::Checking ? Text::UpdateChecking
+            : update.step == UpdateStep::NoRelease ? Text::UpdateNoRelease
+            : update.step == UpdateStep::Current ? Text::UpdateCurrent
+            : update.step == UpdateStep::Available ? Text::UpdateAvailable
+            : update.step == UpdateStep::Restarting ? Text::UpdateRestarting
+            : update.step == UpdateStep::Failed ? Text::UpdateFailed : Text::UpdateIdle;
+        lv_label_set_text_static(updateStatus, tr(text));
+    }
+    const bool available = update.step == UpdateStep::Available;
+    updateAction.name = available ? Text::Install : Text::Check;
+    if (!available) updateAction.armed = false;
+    updateAction.update();
+    if (updateBusy()) {
+        lv_obj_add_flag(updateAction.choice.box, LV_OBJ_FLAG_HIDDEN);
+    } else {
+        lv_obj_clear_flag(updateAction.choice.box, LV_OBJ_FLAG_HIDDEN);
+    }
+}
+
 void show(Page page) {
     currentPage = page;
     for (int i = 0; i < pageCount; ++i) {
@@ -234,6 +268,7 @@ void show(Page page) {
         }
     }
     updateBoard();
+    showUpdate();
 }
 
 void openPage(lv_event_t* event) {
@@ -304,6 +339,7 @@ void refresh() {
     }
     updateSettings();
     updateBoard();
+    showUpdate();
     if (liveMode) {
         updateDashboard(lastState);
     } else {
@@ -358,6 +394,19 @@ void toggleHotspot(lv_event_t*) {
         strcpy(lastState.hotspot, on ? "AI-Usage-0000" : "");
         updateNetwork();
     }
+}
+
+// Only installing needs a second touch.
+void touchUpdate(lv_event_t*) {
+    const bool install = lastState.update.step == UpdateStep::Available;
+    if (!install || updateAction.touch()) {
+        if (liveMode) {
+            actions.update(install);
+        } else {
+            lastState.update = UpdateState{install ? UpdateStep::Idle : UpdateStep::Available, "v1.0.0", 0};
+        }
+    }
+    showUpdate();
 }
 
 void nextScenario(lv_event_t*) {
@@ -466,6 +515,15 @@ void createBoard() {
     label(page, 13, 206, Text::ScreenDefaults, light);
     restoreAction.choice.box = button(page, 200, 197, 110, 38, "", touchRestore, nullptr, &restoreAction.choice.caption);
 }
+
+void createUpdate() {
+    auto* page = createPage(Update);
+    detail(page, 50, Text::Installed, APP_VERSION);
+    latestVersion = detail(page, 77, Text::Latest);
+    updateStatus = detail(page, 104, Text::Status);
+    updateAction.choice.box = button(page, 200, 139, 110, 38, "", touchUpdate, nullptr, &updateAction.choice.caption);
+    label(page, 13, 194, Text::UpdateHint, muted);
+}
 }
 
 void createDashboard(bool live, const DisplaySettings& initial, UiActions callbacks) {
@@ -488,10 +546,12 @@ void createDashboard(bool live, const DisplaySettings& initial, UiActions callba
     createScreen();
     createOptions();
     createBoard();
+    createUpdate();
     refresh();
     show(live ? Network : Home);
     lv_timer_create([](lv_timer_t*) {
         if (currentPage == Board) updateBoard();
+        if (currentPage == Update) showUpdate();
     }, 1000, nullptr);
 }
 
@@ -510,6 +570,7 @@ void updateDashboard(const LiveState& state) {
     lv_label_set_text_static(status, connectionText(state.connection));
     lv_obj_set_style_text_color(status, lv_color_hex(state.connection == Connection::Online ? green : red), 0);
     updateNetwork();
+    showUpdate();
 
     // The setup pages open at startup and close by themselves once the board is ready.
     const bool setup = currentPage == Network || currentPage == Hotspot;

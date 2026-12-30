@@ -27,6 +27,7 @@ It keeps the 5-hour and weekly usage of both tools visible on a small display, a
 | Usage API for macOS and Linux | Implemented. Used on Ubuntu 26.04. On macOS, only the automated tests run, in CI |
 | English and Brazilian Portuguese interface | Implemented |
 | Settings pages with brightness, rotation, and board details | Implemented, pending a check of the colors and touch on the board |
+| Updates over Wi-Fi | Implemented, not yet tested on a board. Needs a published release |
 | Prebuilt firmware in GitHub Releases | Planned, after hardware validation |
 
 ## Hardware
@@ -155,8 +156,17 @@ The form uses HTTP with Basic authentication, so the key crosses your network in
 | Screen | Brightness and time until the screen turns off, which is never by default |
 | Options | Rotate the screen, light it when any usage reaches 85%, and language |
 | Board | Version, uptime, free memory, author, repository, restart, and screen defaults |
+| Update | Installed and latest versions, and the button that checks and installs |
 
-The board saves these choices, except the hotspot switch. Restart and restore need a second tap.
+The board saves these choices, except the hotspot switch. Restart, restore, and install need a second tap.
+
+### Update over Wi-Fi
+
+On the **Update** page, tap **Check**. If there is a newer [release](https://github.com/euMts/ai-usage-visualizer/releases), tap **Install** and then **Confirm**. The board never updates by itself.
+
+The download goes to a spare area of the flash, so a failure keeps the current version. After restarting, leave the board on for 30 seconds: if the new version crashes or loses power before that, the board goes back to the previous one.
+
+A board flashed before this feature needs one `make upload` by USB, because the update uses a new flash layout.
 
 ### Language
 

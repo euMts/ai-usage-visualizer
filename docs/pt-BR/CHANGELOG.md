@@ -14,6 +14,7 @@ O formato segue o [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/), e
 - Firmware para a ESP32-2432S028R, com orientação, cores e limites do touch medidos em uma placa.
 - Configuração do Wi-Fi pelo hotspot da placa, por USB com `.env` ou por microSD, formulário web e consulta à API.
 - Páginas de ajustes para rede, hotspot, tela, rotação e dados da placa.
+- Atualização do firmware por Wi-Fi a partir do GitHub Releases, iniciada na página de ajustes.
 - API de uso leve para macOS e Linux, que roda em segundo plano.
 - Simulador nativo para macOS e Linux com cenários de demonstração.
 - Interface em inglês e português do Brasil, com o idioma escolhido salvo na placa.

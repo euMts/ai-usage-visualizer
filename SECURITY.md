@@ -17,6 +17,7 @@ Until the first release, only the latest commit on `main` receives security fixe
 - The board accepts plain HTTP API URLs. Prefer HTTPS, especially outside your local network.
 - The usage API listens on every network interface over plain HTTP and requires its key. The key is stored in `~/.local/share/ai-usage-visualizer`, readable only by your user. To replace it, run `make api-remove` and `make api`.
 - The hotspot uses WPA2 with the password on the display, so anyone who can see the display can join it and open the web form.
+- Updates come from this repository's GitHub Releases over HTTPS. The board checks the server certificate and the integrity of the file, but the firmware is not signed: whoever can publish a release here can change what boards install.
 - `.env` and `wifi.txt` hold the Wi-Fi password in plain text. Keep `.env` on your computer only. Delete `wifi.txt` from the card after setup.
 
 ## Protect your credentials
