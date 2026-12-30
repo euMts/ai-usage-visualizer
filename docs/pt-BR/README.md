@@ -11,6 +11,10 @@ Um painel open-source com ESP32 e tela sensível ao toque para acompanhar o uso 
 
 Ele mantém o uso de 5 horas e semanal das duas ferramentas visível em uma tela pequena, fora do editor e do terminal.
 
+![Placa ESP32-2432S028R mostrando o uso do Claude Code e do OpenAI Codex](../images/board.jpg)
+
+*O painel em uma ESP32-2432S028R, com valores de exemplo.*
+
 ![Painel com uso simulado do Claude Code e do OpenAI Codex](../images/dashboard-pt-BR.png)
 
 *Imagem gerada pelo código da interface com dados simulados. Não é a foto de uma placa.*

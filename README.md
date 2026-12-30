@@ -11,6 +11,10 @@ An open-source ESP32 touchscreen dashboard for monitoring Claude Code and OpenAI
 
 It keeps the 5-hour and weekly usage of both tools visible on a small display, away from your editor and terminal.
 
+![ESP32-2432S028R board showing Claude Code and OpenAI Codex usage](docs/images/board.jpg)
+
+*The dashboard on an ESP32-2432S028R, with sample values.*
+
 ![Dashboard with simulated Claude Code and OpenAI Codex usage](docs/images/dashboard-en.png)
 
 *Rendered from the project's UI code with simulated data. This is not a photo of a board.*
