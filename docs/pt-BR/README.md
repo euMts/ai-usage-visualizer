@@ -107,14 +107,12 @@ O simulador mostra **SIMULADO** e percorre três cenários locais com o botão d
 `make api` inicia um pequeno servidor, que também inicia quando você entra na sessão, com systemd no Linux e launchd no macOS. Ele precisa apenas do Python 3.9 ou posterior e do [Codex](https://developers.openai.com/codex) com a conta conectada. Os tokens das suas contas nunca são lidos.
 
 1. Execute `make api`. O comando mostra a URL e a chave para o [formulário web da placa](#api). Execute-o de novo se mover esta pasta ou atualizar o Node.js.
-2. No `settings.json` do Claude Code, use o comando exibido como statusline. Para manter a sua statusline atual, coloque o comando dela no final:
+2. Faça o Claude Code enviar os limites de uso à API. Adicione o bloco `statusLine` exibido dentro das chaves externas do `~/.claude/settings.json`, ou do `settings.json` em `CLAUDE_CONFIG_DIR`, se você a definiu. O comando não mostra nada sozinho. Para manter a sua statusline atual, coloque o comando dela depois de `statusline`, como neste exemplo:
 
    ```json
-   {
-     "statusLine": {
-       "type": "command",
-       "command": "python3 /caminho/para/ai-usage-visualizer/tools/usage_api.py statusline ~/.claude/statusline.sh"
-     }
+   "statusLine": {
+     "type": "command",
+     "command": "python3 /caminho/para/ai-usage-visualizer/tools/usage_api.py statusline ~/.claude/statusline.sh"
    }
    ```
 

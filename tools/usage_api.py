@@ -4,6 +4,7 @@ import json
 import os
 import plistlib
 import secrets
+import shlex
 import shutil
 import signal
 import socket
@@ -36,11 +37,19 @@ MESSAGES = {
     "codex_missing": ("Codex was not found. Install it, sign in, and try again.",
                       "O Codex não foi encontrado. Instale-o, entre na conta e tente de novo."),
     "codex_failed": ("Could not read the Codex usage.", "Não foi possível ler o uso do Codex."),
-    "installed": ("The API is running in the background. Enter these in the board's web form:",
-                  "A API está rodando em segundo plano. Informe estes dados no formulário web da placa:"),
+    "installed": ("The API is running in the background. Two steps are left.\n\n"
+                  "1. Enter these in the board's web form:",
+                  "A API está rodando em segundo plano. Faltam dois passos.\n\n"
+                  "1. Informe estes dados no formulário web da placa:"),
     "key": ("Key", "Chave"),
-    "claude": ("Then set this status line command in Claude Code's settings.json:",
-               "Depois, use este comando de statusline no settings.json do Claude Code:"),
+    "claude": ("2. Let Claude Code send its usage limits to the API. Inside the outer braces of\n   {}, add or replace:",
+               "2. Faça o Claude Code enviar os limites de uso à API. Dentro das chaves externas de\n   {}, adicione ou substitua:"),
+    "claude_keep": ("Separate it from the other settings with a comma.\n"
+                    "Already have a status line? Add its command after \"statusline\", or it will disappear.\n"
+                    "Then send a message in Claude Code. The board shows Offline until the first reading.",
+                    "Separe-o das outras configurações com uma vírgula.\n"
+                    "Já tem uma statusline? Coloque o comando dela depois de \"statusline\", ou ela vai sumir.\n"
+                    "Depois, envie uma mensagem no Claude Code. A placa mostra Offline até a primeira leitura."),
     "removed": ("The API was removed. Restore your status line in Claude Code's settings.json.",
                 "A API foi removida. Restaure sua statusline no settings.json do Claude Code."),
 }
@@ -295,8 +304,11 @@ def install():
     print(tr("installed"))
     print(f"  URL: http://{local_address()}:{PORT}/usage")
     print(f"  {tr('key')}: {KEY_FILE.read_text().strip()}")
-    print(tr("claude"))
-    print(f"  python3 '{script}' statusline")
+    settings = Path(os.environ.get("CLAUDE_CONFIG_DIR") or Path.home() / ".claude") / "settings.json"
+    status_line = {"type": "command", "command": f"python3 {shlex.quote(script)} statusline"}
+    print(f"\n{tr('claude').format(settings)}\n")
+    print(f'"statusLine": {json.dumps(status_line, indent=2, ensure_ascii=False)}')
+    print(f"\n{tr('claude_keep')}")
 
 
 def remove():
